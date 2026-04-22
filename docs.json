@@ -1,122 +1,115 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "QuPath",
+  "theme": "maple",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#5d6c75",
+    "light": "#b5bec1",
+    "dark": "#5d6c75"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/4acd754f-7c07-455c-8fd8-e60d22502def.png",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/qupath/qupath"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/qupath/qupath-docs"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "getting-started/installation",
+              "getting-started/first-steps",
+              "getting-started/essential-tips"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/overview",
+              "concepts/objects",
+              "concepts/object-hierarchy",
+              "concepts/classifications",
+              "concepts/measurements",
+              "concepts/images"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Tutorials",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "tutorials/projects",
+              "tutorials/cell-detection",
+              "tutorials/cell-classification",
+              "tutorials/pixel-classification",
+              "tutorials/measuring-areas",
+              "tutorials/multiplex-analysis",
+              "tutorials/exporting-measurements"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Scripting",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "scripting/overview",
+              "scripting/workflows-to-scripts",
+              "scripting/scripting-setups"
+            ]
+          },
+          {
+            "group": "Deep Learning",
+            "pages": [
+              "deep/overview",
+              "deep/instanseg",
+              "deep/stardist",
+              "deep/wsinfer",
+              "deep/gpu"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/command-line",
+              "advanced/omero",
+              "advanced/imagej",
+              "advanced/exporting-images"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Reference",
             "pages": [
-              "api-reference/introduction"
+              "reference/commands",
+              "reference/shortcuts",
+              "reference/config",
+              "reference/image-formats",
+              "reference/project-structure",
+              "reference/faqs"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "About",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "about/what-is-qupath",
+              "about/citing",
+              "about/extensions",
+              "about/acknowledgements"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

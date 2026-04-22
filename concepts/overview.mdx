@@ -1,0 +1,92 @@
+---
+title: "QuPath architecture: projects, images, and objects"
+description: "Learn how QuPath organizes images into projects, represents image content as objects, and stores everything in a queryable hierarchy for bioimage analysis."
+---
+
+QuPath structures your work around a small set of interconnected concepts: a `Project` that organizes your images, an `ImageData` that holds everything you know about a single image, an `ImageServer` that provides pixel access, and a `PathObjectHierarchy` that stores all the objects you extract from the image. Understanding how these fit together helps you work more effectively — whether you are drawing annotations by hand, running automated cell detection, or writing scripts to batch-process hundreds of slides.
+
+## The core data model
+
+When you open an image in QuPath, the software builds an `ImageData` object that acts as the single container for everything related to that image.
+
+<CardGroup cols={2}>
+  <Card title="Project" icon="folder-open">
+    A `Project` holds a collection of images as `ProjectImageEntry` records. It keeps each image's metadata, classifications, and saved data in one place so you can batch-process or compare results across slides.
+  </Card>
+  <Card title="ImageData" icon="image">
+    `ImageData` is the working representation of a single open image. It stores the image type, any color deconvolution stains, a reference to the `ImageServer`, and the full `PathObjectHierarchy`.
+  </Card>
+  <Card title="ImageServer" icon="server">
+    The `ImageServer` abstracts pixel access and metadata — resolution levels, pixel calibration, channel names — away from the rest of the application. Different server implementations handle whole-slide images, OMERO data, or transformed virtual images transparently.
+  </Card>
+  <Card title="PathObjectHierarchy" icon="sitemap">
+    The `PathObjectHierarchy` stores every `PathObject` (annotation, detection, TMA core) in a tree structure. Each object carries a region of interest (ROI), a classification, and a measurement list.
+  </Card>
+</CardGroup>
+
+## How analysis works
+
+The general analysis loop in QuPath is straightforward:
+
+1. **Access pixels** via the `ImageServer` to run detection or classification algorithms.
+2. **Populate the hierarchy** with `PathObject` instances that represent structures in the image — tissue regions, cells, subcellular components.
+3. **Query the hierarchy** to extract summary measurements, export results, or train classifiers.
+
+<Note>
+You do not have to use every layer of this architecture. Many workflows involve only a handful of annotations and a flat list of detections, with no need for deeply nested parent–child relationships.
+</Note>
+
+## ImageData contents at a glance
+
+```
+ImageData
+├── ImageType          (Brightfield H&E, Brightfield other, Fluorescence, …)
+├── ColorDeconvolutionStains   (brightfield only)
+├── ImageServer        → pixels, resolution levels, pixel calibration
+└── PathObjectHierarchy
+    └── Root object    (covers the whole image, no ROI)
+        ├── Annotation → ROI + classification + measurements
+        │   └── Detection → ROI + classification + measurements
+        └── TMA core   → ROI + classification + measurements
+            └── Detection → …
+```
+
+## Projects and image entries
+
+A `Project` is optional but strongly recommended for any multi-image study. It provides:
+
+- A consistent directory structure for storing `ImageData` files alongside the original images.
+- Per-image metadata and URI resolution so images can be moved or accessed remotely.
+- Batch scripting hooks so the same analysis can be applied to every image with a few lines of Groovy.
+
+```groovy
+// Iterate over every image entry in the current project
+def project = getProject()
+for (entry in project.getImageList()) {
+    def imageData = entry.readImageData()
+    def hierarchy = imageData.getHierarchy()
+    // … perform analysis …
+    entry.saveImageData(imageData)
+}
+```
+
+<Tip>
+Use `getProjectEntry()` inside a running script to get the current image's project entry without needing to loop over the full list.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Images" icon="microscope" href="/concepts/images">
+    Understand image types, pixel calibration, and the ImageServer abstraction.
+  </Card>
+  <Card title="Objects" icon="shapes" href="/concepts/objects">
+    Learn about annotations, detections, and the anatomy of a PathObject.
+  </Card>
+  <Card title="Object hierarchy" icon="sitemap" href="/concepts/object-hierarchy">
+    Explore how parent–child relationships are managed in the PathObjectHierarchy.
+  </Card>
+  <Card title="Measurements" icon="ruler" href="/concepts/measurements">
+    See how measurement lists, shape statistics, and summary statistics work together.
+  </Card>
+</CardGroup>

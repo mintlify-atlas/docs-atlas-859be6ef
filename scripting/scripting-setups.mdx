@@ -1,0 +1,85 @@
+---
+title: 'Setting up an IDE for advanced QuPath scripting'
+description: 'Configure IntelliJ IDEA or VSCode with autocomplete, symbol lookup, and QuPath classpath support for a professional Groovy scripting experience.'
+---
+
+QuPath's built-in script editor is a solid starting point for writing and running Groovy scripts. However, it lacks the autocomplete suggestions, symbol lookup, and error highlighting that a full IDE or modern text editor provides. For anything beyond quick one-off scripts, setting up an external editor pays off quickly. This page covers two options: IntelliJ IDEA (recommended for the fullest experience) and VSCode.
+
+## IntelliJ IDEA
+
+IntelliJ IDEA is a JetBrains IDE with first-class support for Java, Groovy, and Kotlin. Both the free **Community** and paid **Ultimate** editions provide the features that matter most for QuPath scripting: autocomplete, symbol lookup, and Gradle-based dependency management. The setup uses a purpose-built Gradle project that brings in QuPath's classes and dependencies automatically.
+
+<Steps>
+  <Step title="Download the QuPath Gradle scripting project">
+    Clone or download the [qupath-gradle-scripting-project](https://github.com/qupath/qupath-gradle-scripting-project) from GitHub. You can do this directly from IntelliJ via **File → New → Project from Version Control**, or by running `git clone` in a terminal and then opening the resulting directory in IntelliJ.
+  </Step>
+  <Step title="Open the project in IntelliJ">
+    IntelliJ detects the `build.gradle` file and imports the project automatically. Allow it to download dependencies — this pulls in QuPath's classes and any libraries QuPath itself depends on. Once indexing is complete, you have full autocomplete and symbol navigation for QuPath's API.
+  </Step>
+  <Step title="Write your script in IntelliJ">
+    Edit the example script that comes with the project, or create a new `.groovy` file inside it. IntelliJ suggests method names, shows parameter types, and flags obvious errors as you type.
+  </Step>
+  <Step title="Open the same file in QuPath's script editor">
+    In QuPath, open the script editor (**Automate → Show script editor**) and open the same file from disk. IntelliJ saves files automatically when you switch focus away. QuPath detects the change on disk and reloads the file.
+  </Step>
+  <Step title="Run the script from QuPath">
+    With the script loaded in QuPath's script editor, press `Ctrl+R` (or choose **Run → Run**) to execute it against the currently open image. Switch back to IntelliJ to continue editing; QuPath picks up each save automatically.
+  </Step>
+</Steps>
+
+<Tip>
+This dual-window workflow — IntelliJ for editing, QuPath for running — gives you the full convenience of a modern IDE without needing any special bridge between the two applications.
+</Tip>
+
+## VSCode
+
+VSCode is a lightweight, extensible text editor that supports many languages through extensions. A basic Groovy syntax-highlighting extension is available and easy to install, but for autocomplete you need a few extra steps involving a language server and the QuPath classpath.
+
+### Basic syntax highlighting
+
+Install any Groovy language extension from the VSCode Marketplace (search "Groovy"). This adds syntax coloring immediately, with no further configuration needed.
+
+### Full autocomplete with the Groovy language server
+
+<Steps>
+  <Step title="Download the Groovy language server">
+    Download a compatible `.vsix` build of the Groovy language server from the [groovy-language-server releases page](https://github.com/alanocallaghan/groovy-language-server/releases/). Choose a release built against the same Java and Groovy version that QuPath uses.
+  </Step>
+  <Step title="Install the extension manually">
+    In VSCode, open the Extensions panel, click the **…** menu, and choose **Install from VSIX…**. Select the `.vsix` file you downloaded. Reload VSCode when prompted.
+  </Step>
+  <Step title="Add the QuPath classpath to VSCode settings">
+    Open VSCode's user settings (JSON) and add a `groovy.classpath` entry pointing at the directory containing QuPath's JAR files. Optionally, also include the extensions directory:
+
+    ```json
+    "groovy.classpath": [
+      "/path/to/QuPath/lib/app/",
+      "/path/to/QuPath/extensions/"
+    ]
+    ```
+
+    Replace `/path/to/QuPath` with the actual installation path for your operating system. On macOS this is typically inside the `.app` bundle; on Windows it is wherever you installed QuPath.
+  </Step>
+  <Step title="Open your script file">
+    With the classpath configured, the language server resolves QuPath symbols and provides autocomplete suggestions as you type.
+  </Step>
+  <Step title="Edit in VSCode, run in QuPath">
+    Open the same script file in QuPath's script editor. Save the file in VSCode (`Ctrl+S` / `Cmd+S`) and QuPath reloads it automatically. Run with `Ctrl+R` as usual.
+  </Step>
+</Steps>
+
+<Note>
+VSCode's Groovy support requires manually saving the file to trigger a reload in QuPath. IntelliJ's auto-save behavior makes that step invisible by comparison.
+</Note>
+
+## Choosing between the two setups
+
+| Feature | IntelliJ IDEA | VSCode |
+|---|---|---|
+| Autocomplete | Full (via Gradle project) | Full (via language server) |
+| Setup complexity | Low — Gradle handles dependencies | Medium — manual VSIX install + classpath |
+| Auto-save to QuPath | Yes (IntelliJ auto-saves on focus loss) | No (manual `Ctrl+S` required) |
+| Cost | Free (Community edition) | Free |
+| Best for | Developers comfortable with JVM tooling | Developers who prefer a lighter editor |
+
+Both setups share the same core workflow: write code in the external editor, let QuPath reload the file, and run from QuPath's script editor. Either is a significant improvement over working exclusively in QuPath's built-in editor for complex scripts.

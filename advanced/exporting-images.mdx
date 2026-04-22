@@ -1,0 +1,172 @@
+---
+title: "Exporting images: OME-TIFF, regions, and tiled export"
+description: "Export original pixels, OME-TIFF pyramids, rendered RGB images, and tiled image datasets from QuPath using menu commands or Groovy scripting with TileExporter."
+---
+
+QuPath provides multiple ways to export images, from single-region snapshots to fully pyramidal OME-TIFF files to tiled datasets ready for deep learning. You can use the export menu commands for quick interactive exports, or write Groovy scripts for batch processing or more precise control over resolution, format, and overlap.
+
+## Export commands
+
+### Original pixels
+
+Three menu commands export images containing the original pixel values:
+
+<CardGroup cols={3}>
+  <Card title="Original pixels" icon="image">
+    **File → Export images… → Original pixels**
+
+    Exports the current image (or selected annotation region) in a format chosen from a dropdown list of formats compatible with the current image type. Supports downsampling.
+  </Card>
+  <Card title="OME-TIFF" icon="layer-group">
+    **File → Export images… → OME-TIFF**
+
+    Writes a pyramidal OME-TIFF that can represent much larger images than the flat format export. Customizable compression and number of pyramid levels.
+  </Card>
+  <Card title="OME-Zarr" icon="database">
+    **File → Export images… → OME-Zarr**
+
+    Writes a pyramidal OME-Zarr file. Like OME-TIFF, supports large images with multiple resolution levels and configurable compression.
+  </Card>
+</CardGroup>
+
+**Original pixels** offers a format dropdown that adapts to the current image. For example, JPEG and PNG cannot represent most multichannel fluorescence images, whereas an ImageJ TIFF can.
+
+If an annotation is selected when you run any of these commands, only the region within that annotation's bounding box is exported.
+
+<Warning>
+"Original pixel values" is occasionally an aspirational label. Exporting an RGB image as JPEG, for example, introduces compression artifacts so pixel values will not be bit-for-bit identical — though they should be close. No bit-depth or channel conversion is involved.
+</Warning>
+
+### Rendered images
+
+QuPath renders images as 3-channel 8-bit RGB for display, regardless of the underlying bit depth or channel count. Two commands export that rendered representation:
+
+- **File → Export images… → Rendered RGB (with overlays)** — exports the image (or selected region) as it currently appears in the viewer, including the same colors and brightness/contrast settings. Useful for figures, not for quantitative analysis.
+- **File → Export snapshot… → Current viewer content** — saves a screenshot of the current viewer, including the scalebar and cursor location pane.
+
+Additional snapshot options under **File → Export snapshot…**:
+
+| Command | What it captures |
+|---------|-----------------|
+| **Main window screenshot** | Everything on screen within the main window bounds, including any overlapping windows |
+| **Main window content** | The main window unobstructed |
+
+All **Export snapshot…** options have equivalent **Edit → Copy to clipboard…** counterparts.
+
+<Tip>
+Customize the scalebar thickness, font size, and font weight in **Edit → Preferences → Viewer**.
+</Tip>
+
+<Tip>
+**Extensions → ImageJ → Send region to ImageJ** is another path for saving images. It opens up ImageJ's full toolkit — for example, to further customize a scalebar or apply additional processing before saving.
+</Tip>
+
+## Export by scripting
+
+Scripts give you full control over resolution, file format, and which objects or regions to export. They also make it easy to process an entire project in one run.
+
+### Exporting images and regions
+
+The following script demonstrates several quick export methods:
+
+```groovy
+// Write the full image (only feasible if the image is not too large)
+def server = getCurrentServer()
+writeImage(server, '/path/to/export/full.tif')
+
+// Write the full image downsampled by a factor of 10
+def requestFull = RegionRequest.createInstance(server, 10)
+writeImageRegion(server, requestFull, '/path/to/export/full_downsampled.tif')
+
+// Write the region corresponding to the currently-selected annotation
+def roi = getSelectedROI()
+def requestROI = RegionRequest.createInstance(server.getPath(), 1, roi)
+writeImageRegion(server, requestROI, '/path/to/export/region.tif')
+
+// Write the full image rendered as it appears in the viewer (with overlays)
+def viewer = getCurrentViewer()
+writeRenderedImage(viewer, '/path/to/export/rendered.png')
+```
+
+Change the file extension to switch between formats (`.tif`, `.png`, `.jpg`, `.ome.tif`, etc.).
+
+### Tile exporter
+
+The `TileExporter` class exports an image as a grid of fixed-size tiles at any resolution. This is particularly useful when you want to hand off whole-slide image data to another tool — such as a deep learning framework — that cannot read large pyramidal files directly.
+
+<Steps>
+  <Step title="Create a TileExporter for the current image">
+    ```groovy
+    def imageData = getCurrentImageData()
+    ```
+  </Step>
+  <Step title="Define the output path and resolution">
+    ```groovy
+    def name = GeneralTools.getNameWithoutExtension(imageData.getServer().getMetadata().getName())
+    def pathOutput = buildFilePath(PROJECT_BASE_DIR, 'tiles', name)
+    mkdirs(pathOutput)
+
+    // Target resolution in calibrated units (µm/px if pixel size is known)
+    double requestedPixelSize = 5.0
+    double pixelSize = imageData.getServer().getPixelCalibration().getAveragedPixelSize()
+    double downsample = requestedPixelSize / pixelSize
+    ```
+  </Step>
+  <Step title="Configure and run the exporter">
+    ```groovy
+    new TileExporter(imageData)
+        .downsample(downsample)        // Export resolution
+        .imageExtension('.tif')        // Output format (.tif, .jpg, .png, .ome.tif)
+        .tileSize(512)                 // Tile width and height in pixels
+        .annotatedTilesOnly(false)     // Set true to skip tiles with no annotation
+        .overlap(64)                   // Overlap between adjacent tiles in pixels
+        .writeTiles(pathOutput)
+
+    print 'Done!'
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+When using `.tif` as the extension, an ImageJ TIFF is written. These files are uncompressed (and therefore large), but they store calibration information — pixel size and origin — that lets you map any detections made later back to their exact location within the whole-slide image. Other formats require you to infer this mapping from the tile filename.
+</Tip>
+
+### Full tile exporter script
+
+Here is a complete, runnable script that can be used with **Run for project** to export tiles from every image in a project:
+
+```groovy
+/**
+ * Script to export image tiles (can be customized in various ways).
+ */
+
+// Get the current image (supports 'Run for project')
+def imageData = getCurrentImageData()
+
+// Define output path (here, relative to project)
+def name = GeneralTools.getNameWithoutExtension(imageData.getServer().getMetadata().getName())
+def pathOutput = buildFilePath(PROJECT_BASE_DIR, 'tiles', name)
+mkdirs(pathOutput)
+
+// Define output resolution in calibrated units (e.g. µm if available)
+double requestedPixelSize = 5.0
+
+// Convert output resolution to a downsample factor
+double pixelSize = imageData.getServer().getPixelCalibration().getAveragedPixelSize()
+double downsample = requestedPixelSize / pixelSize
+
+// Create an exporter that requests tiles from the original image server
+new TileExporter(imageData)
+    .downsample(downsample)    // Define export resolution
+    .imageExtension('.tif')    // Define file extension (.tif, .jpg, '.png' or '.ome.tif')
+    .tileSize(512)             // Define size of each tile, in pixels
+    .annotatedTilesOnly(false) // If true, only export tiles with a classified annotation
+    .overlap(64)               // Define overlap, in pixels at the export resolution
+    .writeTiles(pathOutput)    // Write tiles to the specified directory
+
+print 'Done!'
+```
+
+## Exporting labeled images for AI training
+
+To export paired image tiles and annotation masks (for example, to train a semantic segmentation model), combine `TileExporter` with a `LabeledImageServer`. You can find example scripts for binary and labeled image mask export on the [QuPath documentation site](https://qupath.readthedocs.io/en/stable/docs/advanced/exporting_annotations.html).

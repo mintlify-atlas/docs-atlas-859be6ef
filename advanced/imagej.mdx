@@ -1,0 +1,217 @@
+---
+title: "ImageJ/Fiji integration: regions, ROIs, and macros"
+description: "Send image regions and color transforms from QuPath to ImageJ, exchange ROIs between both tools, and run macros or Groovy scripts via the ImageJ script runner."
+---
+
+QuPath was created by someone who was (and still is) a big fan of ImageJ. Many elements of QuPath are deliberately designed to feel familiar to ImageJ users — from the toolbar icon design to keyboard shortcuts such as `Ctrl+L` for the command list. QuPath began life as a collection of ImageJ plugins for digital pathology, and was later rewritten as a standalone application that uses ImageJ as an extension.
+
+ImageJ and QuPath each do things the other cannot. QuPath excels at working with whole-slide images and object classification. ImageJ has a vast ecosystem of plugins and a powerful macro language. Fortunately, you can use both together.
+
+<Note>
+By default, QuPath integrates with the original [ImageJ](https://imagej.nih.gov/ij/). If you want to link QuPath with Fiji instead, you need to build QuPath with Fiji support.
+</Note>
+
+## Finding ImageJ commands
+
+All ImageJ-related commands are accessible from the **ImageJ toolbar button** in QuPath, and also in the **Extensions → ImageJ** submenu.
+
+## Sending image regions to ImageJ
+
+ImageJ cannot open whole-slide images directly — they are too large to fit into a single Java array (~2³¹ elements maximum), and attempting to do so typically results in an `ArrayIndexOutOfBoundsException`.
+
+QuPath solves this by letting you send only the portion of the image you need:
+
+<Steps>
+  <Step title="Open the image in QuPath">
+    Load any whole-slide image in QuPath.
+  </Step>
+  <Step title="Draw an annotation">
+    Use any annotation tool to draw a region of interest around the area you want to analyze in ImageJ.
+  </Step>
+  <Step title="Send the region">
+    Go to **Extensions → ImageJ → Send region to ImageJ…**. QuPath launches its embedded ImageJ and passes the pixels from within the selected region.
+  </Step>
+</Steps>
+
+### Downsampling and image calibration
+
+When you run **Send region to ImageJ**, a dialog lets you control the export resolution in two ways:
+
+- **Pixel / downsample units** — a value of `1.0` sends the full-resolution image; `2.0` halves the width and height.
+- **µm units** (where pixel size is known) — a value of `1.0` rescales the image so that each pixel corresponds to 1 µm.
+
+Choose the downsample carefully. Sending a large region at full resolution is likely to fail for the same memory reason that prevents opening whole-slide images in ImageJ directly.
+
+The downsampling factor is not lost, however. QuPath writes it into the ImageJ image properties (**Image → Properties…**), so pixel sizes in both applications remain consistent. Measurements made in ImageJ and QuPath will be comparable because both images are calibrated appropriately.
+
+<Note>
+**Image Properties…** also encodes an **Origin** value, which tells ImageJ where in the whole-slide image the extracted region came from. This origin information is what allows ROIs and measurements to be sent back to QuPath with correct coordinates.
+</Note>
+
+### Color transforms
+
+**Send region to ImageJ** respects the color transforms applied in QuPath's **View → Brightness/Contrast** dialog (or by pressing numeric keys). This includes techniques such as color deconvolution to digitally separate stains like hematoxylin and DAB.
+
+When a color transform is active, QuPath sends the transformed pixel values rather than the raw RGB values. You can send multiple transformed versions of the same region by switching transforms between calls to the command.
+
+### QuPath objects and ImageJ ROIs
+
+When sending a region, QuPath converts its objects into ImageJ ROIs as faithfully as possible:
+
+- The **selected annotation** that defines the region becomes the active ImageJ ROI (highlighted in yellow in both applications).
+- All other **QuPath objects within the region** are converted to ROIs and added to the ImageJ overlay.
+- ROI names are set to match the QuPath classification of each object.
+
+Run **Image → Overlay → To ROI Manager** inside ImageJ to list all the ROIs with their names.
+
+<Tip>
+Since QuPath v0.4.0, you can import saved ImageJ ROIs back into QuPath using **Extensions → ImageJ → Import ImageJ ROIs**, or by dragging and dropping `.roi` or `RoiSet.zip` files directly onto the QuPath viewer.
+</Tip>
+
+### Sending snapshots
+
+**Extensions → ImageJ → Send snapshot to ImageJ** sends a screenshot of the current viewer to ImageJ rather than raw pixels. The result is an 8-bit RGB screenshot that matches what you see on screen, including overlays.
+
+<Warning>
+The snapshot command is for creating figures and screenshots only — not for transferring images for quantitative analysis. It does not preserve original pixel values or calibration information.
+</Warning>
+
+## Accessing ImageJ plugins
+
+Because QuPath keeps its own internal copy of ImageJ, it does not automatically have access to plugins installed in a separate ImageJ or Fiji directory on your system. You can point QuPath's ImageJ at a different installation using **Extensions → ImageJ → Set local ImageJ directory…**.
+
+## Sending objects back to QuPath
+
+After processing in ImageJ, two custom QuPath plugins (found in ImageJ's **Plugins** menu) let you return results to QuPath. All coordinate rescaling and translation are handled automatically.
+
+### Send ROI to QuPath
+
+**Plugins → Send ROI to QuPath** takes the currently active ImageJ ROI and sends it to QuPath as an annotation object.
+
+### Send Overlay to QuPath
+
+**Plugins → Send Overlay to QuPath** takes all ROIs on the current ImageJ overlay and sends them to QuPath as either annotation or detection objects. Each object's measurement list can optionally be populated with ImageJ measurements, as configured by **Analyze → Set Measurements** — the same configuration used by **Analyze → Analyze Particles…**.
+
+This makes it possible to run a custom cell-detection plugin in ImageJ, collect cells in an overlay, and then return the detected cells along with their measurements to QuPath.
+
+## Running macros and scripts with the ImageJ script runner
+
+QuPath v0.6.0 introduced the **ImageJ script runner** at **Extensions → ImageJ → ImageJ script runner**. It lets you apply ImageJ macros or Groovy scripts to every image (or every annotated region) in a project without manually using **Send region to ImageJ…** for each one.
+
+### Auto-thresholding an entire image
+
+A built-in example macro is available from **File → Open example → Auto threshold.ijm** inside the script runner. The following macro applies Otsu's method after Gaussian smoothing:
+
+```java
+// Define method (e.g. "Triangle", "Otsu"...)
+method = "Otsu";
+
+// Check if the image has a property specifying a dark background
+if (Property.get("qupath.image.background") == "dark")
+    darkBackground = true;
+else
+    darkBackground = false;
+
+// Ensure 8-bit grayscale
+resetMinAndMax();
+run("8-bit");
+run("Gaussian Blur...", "sigma=2");
+
+// Create Roi from threshold
+if (darkBackground)
+    setAutoThreshold(method + " dark");
+else
+    setAutoThreshold(method);
+run("Create Selection");
+```
+
+<Warning>
+The options at the bottom of the script runner — resolution, which objects to process, what to return — are critical. Hover over any option for a description of what it does. Incorrect settings are the most common source of unexpected results.
+</Warning>
+
+### Adding measurements with a macro
+
+When QuPath receives a ROI back from ImageJ that is geometrically identical to one it sent, it updates the original object rather than creating a new one. This means you can use the script runner to add new measurements to all detections in an image:
+
+```java
+// Measure circularity
+circularity = getValue("Circ.");
+
+// Add to the ImageJ Roi
+Roi.setProperty("qupath.object.measurements.Circularity", circularity);
+```
+
+### Using Groovy scripts in the script runner
+
+The script runner is not limited to the ImageJ macro language. It also runs Groovy scripts that work with ImageJ data structures, and Groovy scripts can run in parallel threads for better performance.
+
+The following Groovy script calculates membrane measurements for all channels sent from QuPath:
+
+```groovy
+import ij.IJ
+import ij.process.ByteProcessor
+import ij.process.ImageProcessor
+import ij.process.ImageStatistics
+import qupath.imagej.processing.IJProcessing
+import qupath.lib.objects.PathObject
+
+// Define the membrane thickness
+int thickness = 3
+
+// Access the image and original QuPath object
+var imp = IJ.getImage()
+var roi = imp.getRoi()
+PathObject pathObject = imp.getProperty("qupath.pathObject")
+
+// Create a Roi for the membrane
+var bp = new ByteProcessor(imp.getWidth(), imp.getHeight())
+bp.setValue(255)
+bp.setLineWidth(thickness)
+bp.draw(roi)
+bp.setThreshold(127, Double.MAX_VALUE, ImageProcessor.NO_LUT_UPDATE)
+var roiMembrane = IJProcessing.thresholdToRoi(bp)
+imp.setRoi(roiMembrane)
+
+// Loop through the channels
+for (int c = 1; c <= imp.getNChannels(); c++) {
+    imp.setPositionWithoutUpdate(c, imp.getSlice(), imp.getFrame())
+    var label = imp.getStack().getSliceLabel(imp.getCurrentSlice())
+    var name = label ? "Membrane - $label" : "Membrane - Channel $c"
+    var stats = imp.getStatistics(ImageStatistics.MEAN)
+    pathObject.measurements[name] = stats.mean
+}
+
+// Reset the original Roi (to avoid returning the membrane Roi instead)
+imp.setRoi(roi)
+```
+
+Images sent to ImageJ are padded slightly beyond the ROI boundary so that operations like membrane thickening have room to work correctly.
+
+### Converting script runner output to a QuPath script
+
+Check **Add script to command history** in the script runner to record the run as a QuPath script step. You can then use **Automate → Create script from workflow** to produce a standalone Groovy script that applies the same ImageJ processing to any image in a project. For example:
+
+```groovy
+qupath.imagej.gui.scripts.ImageJScriptRunner.fromMap(
+    text: """
+run("8-bit");
+run("Gaussian Blur...", "sigma=2");
+setAutoThreshold("Otsu");
+run("Create Selection");
+""",
+    downsample: [downsampleType: "maxDim", maxDimension: 1024.0],
+    setRoi: true,
+    setOverlay: false,
+    closeOpenImages: false,
+    clearChildObjects: true,
+    activeRoiObjectType: "ANNOTATION",
+    overlayRoiObjectType: "NONE",
+    applyToObjects: "IMAGE",
+    addToWorkflow: true,
+    nThreads: 1
+).run()
+```
+
+<Note>
+Before v0.6.0, QuPath had a different **Legacy ImageJ macro runner** (still accessible under **Extensions → ImageJ → Legacy ImageJ macro runner**). It is likely to be removed in a future release as the new script runner matures.
+</Note>

@@ -1,0 +1,104 @@
+---
+title: 'Converting workflows to scripts for batch processing'
+description: 'Turn QuPath command history workflows into reusable Groovy scripts and run them across all images in a project for reproducible batch analysis.'
+---
+
+QuPath automatically logs many of the commands you run into a **Command history**, building up a workflow that records what was done to an image and with what parameters. That workflow can then be exported as a Groovy script and run across every image in a project — turning a manual, one-image process into fully automated batch analysis. This page covers how to generate those scripts, how to run them, and how to combine manual and automated steps effectively.
+
+## How workflows are recorded
+
+The command history lives in the **Workflow** tab of the Analysis panel on the left side of the QuPath window. Every time you run a loggable command — such as setting stain vectors, detecting cells, computing textures, or applying a classifier — QuPath appends an entry with the command name and all the parameters you used.
+
+<Tip>
+Double-clicking an entry in the command history reopens its dialog with the same parameters, so you can quickly re-run a command with tweaked settings without starting from scratch.
+</Tip>
+
+To turn the command history into an editable workflow, click **Create workflow** below the history panel. The resulting workflow panel supports minor edits — you can remove entries or reorder them by right-clicking — but for anything more involved it is easier to generate a script and edit that directly.
+
+## Generating a script
+
+Every command history panel and workflow panel has a **Create script** button. Clicking it opens the script editor pre-populated with Groovy code that reproduces the recorded steps in order.
+
+Once the script is open you can edit it freely: remove redundant steps, adjust parameters, or add custom logic before running it.
+
+## Running a script
+
+### For a single image
+
+Open the image and the script simultaneously, then choose **Run → Run** from the script editor menu bar (or press `Ctrl+R`). QuPath applies every command in the script to the open image in sequence.
+
+To run only part of a script, select the relevant lines and choose **Run → Run selected** instead.
+
+### For all images in a project
+
+<Warning>
+**Run → Run for project** saves results (overwrites the `.qpdata` file) for every processed image. This is usually what you want, but make sure you have backups or are confident in the script before running it across a large project.
+</Warning>
+
+<Steps>
+  <Step title="Add all images to a project">
+    Every image you want to process must be part of the same QuPath project. See the [Projects tutorial](/tutorials/projects) if you haven't set one up yet.
+  </Step>
+  <Step title="Open the script in the script editor">
+    Use **Automate → Show script editor** and open or paste your generated script.
+  </Step>
+  <Step title="Choose Run → Run for project">
+    A dialog appears with all project images on the left. Select the images you want to process and move them to the right-hand list. A filter box beneath the left list lets you narrow down images by name.
+  </Step>
+  <Step title="Confirm and run">
+    Click **Run**. QuPath processes each selected image, then saves its `.qpdata` file automatically.
+  </Step>
+</Steps>
+
+<Tip>
+If your script only exports summary data and makes no changes to the image hierarchy (for example, a script that writes a CSV of measurements), use **Run → Run for project (without save)** to skip the save step and avoid unnecessary writes.
+</Tip>
+
+## Warnings and limitations
+
+### Not every command is logged
+
+The command history cannot capture everything. In particular:
+
+- **Hand-drawn annotations** are not logged, because they are assumed to be specific to that image. Their existence is recorded in the object hierarchy, but the act of drawing them is not.
+- **Commands that operate on selected objects** (such as merging annotations) are also generally not logged, because which objects are selected at the time is image-specific.
+
+Commands that *are* logged include stain vector estimation, cell detection, texture computation, and classifier application — essentially anything that could meaningfully be replayed on a different image with the same parameters.
+
+### The command history accumulates junk
+
+Because the command history cannot be edited, it records every attempt — including failed ones and parameter explorations you didn't intend to keep. A script generated from such a history might run the same detection algorithm twice, discarding the first result immediately. The second run is what actually matters; the first is wasted compute.
+
+Before running a generated script across a project, read through it and remove any redundant lines. Learning to read the generated Groovy is worth the small investment.
+
+<Note>
+Scripts generated from workflows use the same `QPEx` API as hand-written scripts. If you are unfamiliar with the structure, see the [scripting overview](/scripting/overview) for an introduction to the key methods and patterns.
+</Note>
+
+## Combining manual and automated steps
+
+It is rarely practical to automate every part of an analysis. A common pattern is to interleave manual work (such as drawing region-of-interest annotations) with scripted automation (such as cell detection within those annotations).
+
+This works because **when a script runs on a project image, it reads the most recently saved version of that image's data**. Any objects you added and saved before running the script will be available to it.
+
+A typical mixed workflow looks like this:
+
+<Steps>
+  <Step title="Create a project">
+    Add all images to analyze to a single QuPath project.
+  </Step>
+  <Step title="Set up the first image manually">
+    Open the first image and draw all required annotations (or perform any other manual steps). Run the automated analysis steps — cell detection, classification, and so on — on this image to verify the parameters work correctly.
+  </Step>
+  <Step title="Generate and clean up the script">
+    Click **Create script** from the command history or workflow panel. Remove any exploratory or duplicate steps. Make sure the script includes a `selectAnnotations()` call (or equivalent) at the appropriate point so it knows which objects to process.
+  </Step>
+  <Step title="Perform manual steps on all other images">
+    Open each remaining image, draw the required annotations, and save the `.qpdata` file (**File → Save**).
+  </Step>
+  <Step title="Run the script for the project">
+    With all images manually prepared and saved, run the cleaned script via **Run → Run for project** across all images.
+  </Step>
+</Steps>
+
+This pattern can be extended further — for example, running one automated script, performing a manual review and correction pass, then running a second script to finalize measurements — with the saved `.qpdata` state acting as the handoff between each phase.

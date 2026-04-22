@@ -1,0 +1,106 @@
+---
+title: "Measuring stained areas in QuPath with thresholding"
+description: "Use thresholding and color deconvolution in QuPath to measure the area and proportion of DAB-stained tissue within annotated regions of a whole slide image."
+---
+
+Quantifying stained areas — sometimes called positive pixel counting — is one of the most common image analysis tasks in digital pathology. QuPath makes this straightforward by combining color deconvolution (to separate stains digitally) with thresholding (to identify pixels above a staining threshold) and live area measurements that update as you adjust parameters. This tutorial uses a DAB-stained whole slide image to measure the proportion of tissue that is positively stained.
+
+## Define a region of interest
+
+An absolute stained area (e.g. 2.4 mm²) is rarely meaningful on its own — it needs to be expressed relative to something, such as the total tissue area. Before measuring, define the region you want to measure within.
+
+You can do this in two ways:
+
+- **Draw an annotation manually** using the rectangle, polygon, brush, or wand tool to outline the tissue region.
+- **Detect tissue automatically** using the thresholder as described in the [detecting tissue](/tutorials/pixel-classification) workflow. This uses a threshold on a background channel to create an annotation around all tissue in the image.
+
+<Tip>
+  The thresholder's tissue detection approach (using **Classify → Pixel classification → Create thresholder** on the background channel) is particularly useful when you want to process many images consistently without manual drawing.
+</Tip>
+
+## Threshold stained areas
+
+<Steps>
+  <Step title="Open the thresholder">
+    Go to **Classify → Pixel classification → Create thresholder**. This opens the thresholder dialog where you configure how pixels are classified.
+  </Step>
+  <Step title="Select the DAB channel">
+    Set **Channel** to **DAB**. QuPath uses color deconvolution to separate the DAB signal from hematoxylin and other stains, giving you a dedicated DAB channel to threshold.
+
+    <Tip>
+      Move your cursor over the image while the thresholder is open. The pixel values shown in the bottom right of the viewer correspond to the selected channel — use this to get a sense of what threshold values are appropriate.
+    </Tip>
+  </Step>
+  <Step title="Set the threshold">
+    DAB optical density values after color deconvolution typically range from 0 to around 2. Decrease the threshold to detect more staining; increase it to be more selective. A value around 0.25 is a reasonable starting point for moderate DAB staining.
+  </Step>
+  <Step title="Configure smoothing">
+    Set the **Prefilter** to **Gaussian** and experiment with **Smoothing sigma** values of 1–3. Smoothing reduces pixel-level noise and gives cleaner region boundaries.
+  </Step>
+  <Step title="Set classifications above and below threshold">
+    For area proportion measurements, you need to assign classifications to *both* sides of the threshold:
+
+    - Set **Above threshold** to **Positive** (for stained pixels).
+    - Set **Below threshold** to **Negative** (for unstained pixels).
+
+    If you assign only one classification, QuPath can only measure the area of that class — it cannot calculate a proportion.
+  </Step>
+  <Step title="Adjust resolution">
+    Choose the lowest resolution that still gives accurate results for your application. Lower resolution means faster processing and smaller file sizes; higher resolution captures finer detail but increases computation time.
+  </Step>
+</Steps>
+
+<Note>
+  The **Region** parameter controls how much of the image is classified during live preview. Set it to a small area around the current view while adjusting parameters, then expand it for the final measurement. This does not affect the actual results — only the preview speed.
+</Note>
+
+## View live measurements
+
+While the thresholder dialog is open, QuPath continuously updates live measurements and displays them in the **Annotations** tab on the left panel. You can see the stained area and stained percentage updating in real time as you adjust parameters.
+
+<Note>
+  Live measurements may be missing or show `NaN` (not a number) if:
+  - The region is large and QuPath has not yet classified all visible pixels.
+  - Not enough of the image is currently visible — try zooming out to allow more of the image to be classified.
+
+  Measurements are computed only for the currently visible part of the image, so scroll around to see values for different areas.
+</Note>
+
+<Warning>
+  The area values reported from pixel classification (based on counting classified pixels) will be slightly different from the area values QuPath reports for annotation geometry (based on polygon coordinates). This is expected — the pixel-counting approach is a lower-resolution approximation and the two should be close but not identical.
+</Warning>
+
+## Generate and save results
+
+Live measurements disappear when you close the thresholder dialog. To preserve them permanently:
+
+<Steps>
+  <Step title="Save the thresholder">
+    Enter a name for your thresholder in the **Name** field and click **Save**. This stores the thresholder as a pixel classifier within your project, making it available for scripting and for future use via **Classify → Pixel classification → Load pixel classifier**.
+
+    <Warning>
+      The save option requires that you are working within a project. The thresholder is stored in the `classifiers` subdirectory of the project folder.
+    </Warning>
+  </Step>
+  <Step title="Add measurements to annotations">
+    Click **Measure** in the thresholder dialog. Choose which objects you want to measure (typically your tissue annotation) and optionally add a label to distinguish these measurements from others. QuPath will add stained area and proportion measurements to the selected annotation objects.
+  </Step>
+  <Step title="View and export results">
+    Open the measurement table via **Measure → Show annotation measurements**. This table shows the area measurements for all annotations and can be exported to a CSV or TSV file for use in downstream statistical analysis.
+  </Step>
+</Steps>
+
+<Note>
+  **On objectivity in image analysis**: Choosing a threshold always involves a subjective decision. Different choices of resolution, tissue definition, stain vectors, and threshold values all affect the results. Image analysis is not inherently more objective than visual scoring — but when applied carefully and consistently, it can be faster, more reproducible, and more quantitative.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Pixel classification" icon="grid" href="/tutorials/pixel-classification">
+    Replace simple thresholding with a trained classifier for more complex tissue segmentation tasks.
+  </Card>
+  <Card title="Exporting measurements" icon="file-export" href="/tutorials/exporting-measurements">
+    Export area measurements from multiple images across an entire project.
+  </Card>
+</CardGroup>

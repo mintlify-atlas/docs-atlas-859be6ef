@@ -1,0 +1,109 @@
+---
+title: "Working with projects in QuPath to organize images"
+description: "Create QuPath projects, add and organize images, attach metadata, sort your image list, and repair projects when image file paths change."
+---
+
+Projects are the recommended way to work in QuPath whenever you need to save and reload data across multiple images. A project groups related images together, stores all associated data files (annotations, detections, scripts, classifiers), and lets you switch between images by clicking thumbnails in the project panel. Some commands and scripts only work inside a project, so it is worth setting one up from the start.
+
+<Note>
+  Using QuPath without a project should be the exception — for example, when you want to quickly view an image but do not need to save any data. Some commands and scripts **only** work within projects.
+</Note>
+
+## Create a project
+
+<Steps>
+  <Step title="Create an empty folder">
+    Create a new, **empty** folder somewhere on your computer. QuPath treats the project folder as its own managed space and may overwrite files within it.
+
+    <Warning>
+      The project folder must be empty before you assign it to QuPath. Avoid adding, removing, or renaming files inside the folder manually once QuPath takes ownership.
+    </Warning>
+  </Step>
+  <Step title="Set the project directory">
+    Open the folder in QuPath using one of two methods:
+
+    - Go to **File → Project... → Create new project** and choose the empty folder.
+    - Drag the empty folder directly onto the QuPath window.
+
+    QuPath will initialize the project structure inside the folder, including a `project.qpproj` file.
+  </Step>
+</Steps>
+
+## Add images to a project
+
+The easiest way to add images is to drag them onto the QuPath window. This opens the **Import images** dialog, which lists the images to be imported and provides several options.
+
+<AccordionGroup>
+  <Accordion title="Image server">
+    Controls which library QuPath uses to read the images. The default lets QuPath choose automatically, but you can specify OpenSlide or Bio-Formats if you know one handles your file format better.
+  </Accordion>
+  <Accordion title="Image type">
+    Sets the image type (e.g. Brightfield H&E, Fluorescence) at import time, saving you from doing it manually after opening each image.
+  </Accordion>
+  <Accordion title="Rotation">
+    Rotates the image in 90-degree increments in QuPath without modifying the original file.
+  </Accordion>
+  <Accordion title="Auto-generate pyramids">
+    For large single-resolution images (e.g. 10,000 × 10,000 pixels), QuPath can dynamically generate a pyramid so the image is handled more efficiently. Most whole slide images are already pyramidal, so this has no effect on them.
+  </Accordion>
+  <Accordion title="Import objects">
+    If the image file already contains annotations (e.g. from another tool), enabling this option imports them into the project automatically.
+  </Accordion>
+  <Accordion title="Show image selector">
+    Adds an extra step that lets you choose which images to accept when a single URI contains multiple images. When off, all images are imported.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  You can also use **File → Project... → Add images** to import images from a text file containing URIs — useful when images are spread across a file system. You can also merge two projects by adding the `project.qpproj` file from another project.
+</Tip>
+
+## Remove images
+
+Right-click one or more entries in the **Project** tab and choose **Remove image(s)**. QuPath will ask whether to also delete the associated data files. If you keep the data files, they remain in the project folder but become inaccessible through the normal UI.
+
+<Note>
+  On platforms that support it, QuPath sends deleted data to the recycle bin rather than permanently deleting it immediately.
+</Note>
+
+## Organize and sort images
+
+Within the project panel you can sort images by name, ID, URI (file path), or import order. Right-click the project panel and choose **Sort by...** to see the options.
+
+You can also add **metadata** to images — for example, a cohort label or slide ID — and then sort by that metadata. Right-click an image and select **Add metadata** to attach key-value pairs.
+
+To adjust how thumbnails appear:
+
+- Right-click and choose **Thumbnail size** to make thumbnails larger or smaller.
+- Right-click and choose **Mask image names** to hide image names for blinded studies. Repeat the same action to unmask them.
+
+## Reopen a project
+
+You can reopen an existing project in four ways:
+
+- Drag the project folder onto QuPath.
+- Drag the `project.qpproj` file onto QuPath.
+- Use **File → Project... → Open project**.
+- Use **File → Recent projects...** and select your project from the list.
+
+## Fix missing image paths
+
+Your project folder stores QuPath's data files and the paths to your images — not the images themselves. If you move your image files, QuPath may no longer be able to find them.
+
+When this happens, QuPath highlights the missing entries in red and opens a repair dialog automatically.
+
+<Steps>
+  <Step title="Locate individual missing files">
+    Double-click the space next to a red entry and browse to the new location of that image file.
+  </Step>
+  <Step title="Search a directory for all missing files">
+    Click **Search...**, choose the directory where your images now live, and QuPath will attempt to match all missing filenames within that directory automatically.
+  </Step>
+  <Step title="Apply or ignore changes">
+    Click **Apply changes** to save the updated paths to the project, or **Ignore** to open the project without fixing the paths (some images will not open).
+  </Step>
+</Steps>
+
+<Tip>
+  If both your images and your project moved together (e.g. you copied the entire analysis folder to a new drive), QuPath will try to resolve the paths relative to the new project location and suggest how to update them automatically.
+</Tip>

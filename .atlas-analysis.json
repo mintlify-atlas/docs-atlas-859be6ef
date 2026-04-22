@@ -1,0 +1,129 @@
+{
+  "projectType": "saas",
+  "projectName": "QuPath",
+  "projectDescription": "QuPath is open source software for bioimage analysis, widely used in digital pathology research for analyzing whole slide images with powerful annotation, detection, and machine learning tools.",
+  "theme": "maple",
+  "primaryColor": "#5d6c75",
+  "lightColor": "#b5bec1",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "getting-started/installation",
+              "getting-started/first-steps",
+              "getting-started/essential-tips"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/overview",
+              "concepts/objects",
+              "concepts/object-hierarchy",
+              "concepts/classifications",
+              "concepts/measurements",
+              "concepts/images"
+            ]
+          },
+          {
+            "group": "Tutorials",
+            "pages": [
+              "tutorials/projects",
+              "tutorials/cell-detection",
+              "tutorials/cell-classification",
+              "tutorials/pixel-classification",
+              "tutorials/measuring-areas",
+              "tutorials/multiplex-analysis",
+              "tutorials/exporting-measurements"
+            ]
+          },
+          {
+            "group": "Scripting",
+            "pages": [
+              "scripting/overview",
+              "scripting/workflows-to-scripts",
+              "scripting/scripting-setups"
+            ]
+          },
+          {
+            "group": "Deep Learning",
+            "pages": [
+              "deep/overview",
+              "deep/instanseg",
+              "deep/stardist",
+              "deep/wsinfer",
+              "deep/gpu"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/command-line",
+              "advanced/omero",
+              "advanced/imagej",
+              "advanced/exporting-images"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/commands",
+              "reference/shortcuts",
+              "reference/config",
+              "reference/image-formats",
+              "reference/project-structure",
+              "reference/faqs"
+            ]
+          },
+          {
+            "group": "About",
+            "pages": [
+              "about/what-is-qupath",
+              "about/citing",
+              "about/extensions",
+              "about/acknowledgements"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Whole slide image viewing and navigation",
+    "Interactive annotation tools (rectangle, ellipse, polygon, brush)",
+    "Automated cell and tissue detection",
+    "Pixel classification with machine learning",
+    "Object classification for cell phenotyping",
+    "Groovy scripting for batch processing and automation",
+    "Deep learning integration (StarDist, InstanSeg, WSInfer)",
+    "Support for many image formats via Bio-Formats and OpenSlide",
+    "OMERO server integration",
+    "ImageJ/Fiji interoperability",
+    "Project-based organization of image analysis workflows",
+    "Multiplexed image analysis for spatial biology"
+  ],
+  "publicApiSurface": [
+    "QPEx / QP scripting API (qupath.lib.gui.scripting.QPEx)",
+    "PathObjects - annotation and detection object creation",
+    "ROIs - region of interest creation (rectangle, ellipse, polygon, line)",
+    "ImageServer - pixel and metadata access",
+    "PathObjectHierarchy - object tree management",
+    "RegionRequest - image region pixel access",
+    "GsonTools - JSON serialization/deserialization",
+    "IJTools - ImageJ integration utilities",
+    "OpenCVTools - OpenCV integration utilities",
+    "RoiTools - ROI manipulation and combination",
+    "Command line interface: QuPath script, convert-ome commands"
+  ]
+}

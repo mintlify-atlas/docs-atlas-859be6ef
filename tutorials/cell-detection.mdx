@@ -1,0 +1,82 @@
+---
+title: "Running cell detection and scoring in QuPath"
+description: "Run QuPath's cell detector on a Ki67 image, tune parameters, score cells as DAB-positive or negative, and view per-cell and per-annotation measurements."
+---
+
+Manually counting hundreds or thousands of cells is slow, error-prone, and difficult to reproduce. QuPath's automated cell detection overcomes these limitations: it detects cells quickly, measures each one, and calculates summary statistics — such as the Ki67 labelling index — across one or more annotated regions. This tutorial uses a Ki67-stained brightfield image to walk through the full detection and scoring workflow.
+
+<Note>
+  The Ki67 example image used here is [OS-2.ndpi from the OpenSlide freely-distributable test data](http://openslide.cs.cmu.edu/download/openslide-testdata/Hamamatsu/). The overall goal is to determine the percentage of tumor cells positive for Ki67 (the brown DAB stain) while ignoring non-tumor cells.
+</Note>
+
+## Annotate a region of interest
+
+Before running cell detection, draw an annotation around a region containing the tumor cells you want to analyze. Detection runs only within the selected annotation, so starting with a small region lets you tune parameters quickly without long delays.
+
+<Tip>
+  Start with a small annotation while optimizing parameters. You can always draw more annotations and process them all together once settings are finalized.
+</Tip>
+
+Use any of the annotation tools (rectangle, ellipse, polygon, brush, or wand) to outline a region containing tumor cells. The annotation does not need to be precise at this stage.
+
+## Run positive cell detection
+
+<Steps>
+  <Step title="Open the detection dialog">
+    With your annotation selected, go to **Analyze → Cell detection → Positive cell detection**. The dialog that appears controls both how cells are detected and how they are scored as positive or negative.
+  </Step>
+  <Step title="Configure detection parameters">
+    The default values are a reasonable starting point. Key parameters include:
+
+    - **Detection image**: The channel used to identify nuclei. For H-DAB images, **Hematoxylin OD** works well; **Optical density sum** can reduce fragmented nucleus detections.
+    - **Requested pixel size**: Controls the resolution used for detection. Lower values give finer detail but take longer.
+    - **Background radius**, **Median filter radius**, **Sigma**: Control background estimation and image smoothing before detection.
+    - **Min / max nucleus area**: Filter out detections that are too small (debris) or too large (clumped nuclei).
+    - **Split by shape**: Attempts to separate touching nuclei using shape information.
+  </Step>
+  <Step title="Configure positive/negative scoring">
+    At the bottom of the dialog, set the **Score compartment** to **Nucleus: DAB OD mean**. This bases the positive/negative decision on average DAB staining within each detected nucleus — appropriate for a nuclear marker like Ki67.
+
+    Tick **Single threshold** since you need a binary positive/negative classification rather than 1+/2+/3+ categories, then set **Threshold 1+** to an appropriate value (around 0.2 is typical for DAB OD).
+  </Step>
+  <Step title="Run detection">
+    Click **Run**. QuPath detects cells within the annotation and immediately classifies each one as positive (brown) or negative (blue). The detection count and **Positive %** figure appear in the **Annotations** tab on the left panel while the annotation is selected.
+  </Step>
+</Steps>
+
+<Tip>
+  If you do not see detected cells, check that detection objects are visible. Toggle them using the **Show/hide detection objects** button in the toolbar, or press **D**. You can also toggle filled vs. hollow display with **F**.
+</Tip>
+
+## View per-cell results
+
+QuPath stores a full set of measurements for every detected cell. You can explore these in two ways:
+
+<Tabs>
+  <Tab title="Click individual cells">
+    Select the **Move** tool in the toolbar (to avoid accidentally drawing), then double-click any cell to select it. The left panel updates to show that cell's measurements, including nucleus area, perimeter, DAB OD mean, and more.
+  </Tab>
+  <Tab title="Measurement table">
+    Go to **Measure → Show detection measurements** (or click the **Measurement table** button in the toolbar). This opens a table of all detected cells with sortable columns, histogram plots, and a **Save** button to export the data as a CSV file.
+
+    Use the histogram for **Nucleus: DAB OD mean** to evaluate your threshold choice. A large peak near zero (negative cells) and a tail to the right (positive cells) is typical; the threshold should fall in the valley between the two populations.
+  </Tab>
+</Tabs>
+
+<Note>
+  If cells appear with negative DAB OD values (which is physically impossible), the stain vectors may need adjustment. Run **Analyze → Preprocessing → Estimate stain vectors** to improve color deconvolution, then re-run cell detection.
+</Note>
+
+## Process multiple annotations
+
+Once you are satisfied with your detection parameters, you can apply them to additional regions:
+
+- Draw further annotations around other areas of interest.
+- To process a single annotation, select it and click **Run** in the open dialog.
+- To process all annotations in parallel, deselect everything (double-click a background area with the **Move** tool selected), then click **Run**. QuPath processes all annotations simultaneously.
+
+After processing, go to **Measure → Show annotation measurements** to generate a results table comparing the Positive % and other statistics across all your annotations.
+
+<Tip>
+  You can convert detected cells to editable point annotations using the **Convert detections to points** button in the **Points** tool. This is useful when automated detection alone is not quite accurate enough and you want to manually correct counts.
+</Tip>

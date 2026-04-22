@@ -1,0 +1,125 @@
+---
+title: "Exporting measurements from QuPath images and projects"
+description: "Export cell, annotation, and detection measurements from QuPath as TSV files using the measurement table, the Measurement Exporter, or a Groovy script."
+---
+
+After running detection and classification in QuPath, you typically need to export your results for statistical analysis, sharing, or downstream processing. QuPath provides three ways to do this: the measurement table (best for exploring and exporting from a single open image), the Measurement Exporter (best for exporting consistently across multiple images in a project), and scripting (best for automation and custom filtering). Choose the approach that matches your workflow.
+
+<Note>
+  **Quick rule of thumb**:
+  - **Single image**: use the measurement table.
+  - **Multiple images or whole project**: use the Measurement Exporter or a script.
+</Note>
+
+## Via the measurement table
+
+The measurement table gives you a live, interactive view of all measurements for the objects in the currently open image. It is the best starting point for exploring your data and checking what measurements are present before committing to a full export.
+
+<Steps>
+  <Step title="Open the measurement table">
+    Click the **Table** button in the toolbar, or go to **Measure → Show detection measurements** (for cells and detections) or **Measure → Show annotation measurements** (for annotations). A dialog asks which type of objects you want to show.
+  </Step>
+  <Step title="Explore the data">
+    The table shows one row per object with all associated measurements as columns. You can:
+
+    - Click a column header to sort by that measurement.
+    - Click a row to select the corresponding object on the image.
+    - Click **Show plots** to display a histogram or scatter plot for any measurement column.
+    - Toggle **Show images** to show or hide detection thumbnails next to each row.
+  </Step>
+  <Step title="Export to file">
+    Click **Save** and choose a file name. QuPath saves the table as a tab-delimited `.txt` file that you can open in Excel, R, Python, or any other tool that reads delimited text.
+  </Step>
+</Steps>
+
+<Note>
+  The measurement table only reflects the currently open image. If you want to combine measurements from multiple images into one file, use the Measurement Exporter instead — it ensures consistent column structure across all images.
+</Note>
+
+## Via the Measurement Exporter
+
+The Measurement Exporter is the recommended approach for exporting measurements across multiple images in a project. It scans all selected images to identify which measurements exist, handles images with missing measurements gracefully, and writes a single well-structured output file.
+
+<Steps>
+  <Step title="Save your open image first">
+    If you have an image open in the viewer, save its data before running the exporter. A red warning in the Measurement Exporter dialog will remind you if you forget.
+  </Step>
+  <Step title="Open the Measurement Exporter">
+    Go to **Measure → Export measurements**. This opens the Measurement Exporter dialog.
+  </Step>
+  <Step title="Select images to export">
+    Choose which images from your project to include. You can select all images, or choose a subset — similar to how you would select images when running a script for a project.
+  </Step>
+  <Step title="Configure export options">
+    Set the following parameters:
+
+    - **Output file**: The full path where the output file will be saved.
+    - **Export type**: The type of objects to export — **Cells**, **Detections**, **Annotations**, or the whole image (**Image**).
+    - **Separator**: The character used to separate values in the output file. Tab (`\t`) is recommended for compatibility with most analysis tools; comma works if you need strict CSV.
+    - **Columns to include**: Leave blank to include all measurements, or use **Populate** to select specific columns.
+  </Step>
+  <Step title="Select specific columns (optional)">
+    Click **Populate** to scan all selected images and build a list of every measurement column that exists across them. You can then select exactly the columns you want to include in the export. Any image that is missing a selected column will have empty values written for that column.
+  </Step>
+  <Step title="Run the export">
+    Click **Export**. QuPath processes each selected image and writes one row per object to the output file.
+  </Step>
+</Steps>
+
+<Warning>
+  Always save your image data before running the Measurement Exporter. Any unsaved changes to the currently open image will not be included in the export.
+</Warning>
+
+## Via scripting
+
+Scripting gives you full control over the export process: you can filter objects by class, choose specific images programmatically, customize column selection, and integrate the export into a larger automated pipeline.
+
+The following script exports cell measurements from all images in the current project to a TSV file, keeping only cells classified as **Tumor**:
+
+```groovy
+import qupath.lib.gui.tools.MeasurementExporter
+import qupath.lib.objects.PathCellObject
+
+// Get all images in the current project
+def project = getProject()
+def imagesToExport = project.getImageList()
+
+// Use tab as the separator
+def separator = "\t"
+
+// Specify which columns to include (empty array = all columns)
+def columnsToInclude = new String[]{"Name", "Class", "Nucleus: Area"}
+
+// Export only cells (use PathAnnotationObject or PathDetectionObject for other types)
+def exportType = PathCellObject.class
+
+// Set the full output path
+def outputPath = "M:/measurements.tsv"
+def outputFile = new File(outputPath)
+
+// Build and run the exporter
+def exporter = new MeasurementExporter()
+    .imageList(imagesToExport)
+    .separator(separator)
+    .includeOnlyColumns(columnsToInclude)
+    .exportType(exportType)
+    .filter(obj -> obj.getPathClass() == getPathClass("Tumor"))
+    .exportMeasurements(outputFile)
+
+print "Done!"
+```
+
+<Note>
+  Column names in `includeOnlyColumns` are case-sensitive and must exactly match the column names present in the measurement table. Use the Measurement Exporter's **Populate** button first to see the exact names, then copy them into your script.
+</Note>
+
+To export different object types, change the import and the `exportType` line:
+
+| Object type | Import | exportType |
+|---|---|---|
+| Cells | `import qupath.lib.objects.PathCellObject` | `PathCellObject.class` |
+| Annotations | `import qupath.lib.objects.PathAnnotationObject` | `PathAnnotationObject.class` |
+| All detections | `import qupath.lib.objects.PathDetectionObject` | `PathDetectionObject.class` |
+| Whole image | `import qupath.lib.objects.PathRootObject` | `PathRootObject.class` |
+
+For more information about scripting and running scripts across an entire project, see the [scripting overview](/scripting/overview).

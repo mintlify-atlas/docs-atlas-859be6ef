@@ -1,0 +1,208 @@
+---
+title: "OMERO integration: connect, browse, and open images"
+description: "Connect QuPath to an OMERO server, open images via multiple pixel APIs, and synchronize annotations, key-value pairs, and display settings in both directions."
+---
+
+The [QuPath OMERO extension](https://github.com/qupath/qupath-extension-omero) lets you browse OMERO servers, open images directly in QuPath, and synchronize annotations, key-value pairs, and display settings in both directions. It is compatible with QuPath v0.6.0 and later and has been rewritten from scratch to support raw pixel access through multiple retrieval methods.
+
+<Warning>
+Two older OMERO extensions also exist and are **not** covered here:
+
+- **QuPath Web OMERO extension** — the original (now deprecated) version. It only supports JPEG-compressed RGB images with no raw pixel access.
+- **BIOP OMERO extension** — a community extension from BIOP that addresses limitations of the deprecated web extension. Many of its features are now incorporated into the current extension.
+
+If you previously used the QuPath Web OMERO extension, see [Migrating from QuPath Web OMERO extension](#migrating-from-qupath-web-omero-extension).
+</Warning>
+
+## Installing the extension
+
+Follow the installation instructions on the [extension GitHub page](https://github.com/qupath/qupath-extension-omero?tab=readme-ov-file#installing).
+
+## Browsing an OMERO server
+
+<Steps>
+  <Step title="Open the browser">
+    Go to **Extensions → OMERO → Browse server…** in the QuPath menu. The menu lists every server you have previously connected to.
+  </Step>
+  <Step title="Connect to a server">
+    Select an existing server or click **New server…** to connect to a new one. Enter the URL you use to access the server in a web browser (for example, `https://idr.openmicroscopy.org`).
+
+    You have two authentication options:
+    - **Log in as a public user** — browse without credentials if the server allows public access. Some features (such as sending data) are unavailable with a public account.
+    - **Authenticated login** — enter your OMERO username and password for full access.
+  </Step>
+  <Step title="Navigate the hierarchy">
+    The browser shows all projects, datasets, images, screens, plates, and wells, filtered by OMERO group and owner — similar to OMERO's own webclient.
+
+    Right-click any item and choose **More info…** to see tags, key-value pairs, and comments.
+  </Step>
+  <Step title="Open images">
+    Double-click an image to open it, or select one or more projects, datasets, or images and click **Import \<entity\> to QuPath**.
+
+    Use the **Advanced…** search to query the dataset by keyword, then open results the same way.
+  </Step>
+</Steps>
+
+## Opening OMERO images
+
+You can open OMERO images in three ways without using the browser:
+
+- **File → Open URI…** (`Ctrl+Shift+O`) — paste the URL of an OMERO image directly.
+- **File → Project → Add images** — click **Input URL** or **From clipboard**.
+- Via the [OMERO browser](#browsing-an-omero-server).
+
+<Note>
+QuPath accepts the following OMERO URL formats for images:
+
+```text
+<omero-web-server>/webclient/?show=image-<imageId>
+<omero-web-server>/webclient/img_detail/<imageId>/
+<omero-web-server>/webgateway/img_detail/<imageId>/
+<omero-web-server>/iviewer/?images=<imageId>
+```
+
+For example: `https://idr.openmicroscopy.org/webclient/?show=image-1920093`
+
+The extension also accepts project and dataset URLs, in which case all compatible images inside them are fetched and added to the current project:
+
+```text
+<omero-web-server>/webclient/?show=project-<projectId>
+<omero-web-server>/webclient/?show=dataset-<datasetId>
+```
+</Note>
+
+If no active connection exists, QuPath will prompt you to enter your credentials.
+
+### Retrieving pixel values
+
+The extension supports three pixel APIs for fetching pixel data:
+
+| Pixel API | Raw pixel access | Supported images | Available to | Requirements |
+|-----------|-----------------|-----------------|--------------|--------------|
+| **Web** | No | 8-bit RGB only (JPEG-compressed) | Any user | Enabled by default |
+| **Ice** | Yes | Any image | Authenticated users only | [OMERO Java dependencies](https://www.openmicroscopy.org/omero/downloads/) installed in QuPath |
+| **Pixel data microservice** | Yes | Any image | Any user | [omero-ms-pixel-buffer](https://github.com/glencoesoftware/omero-ms-pixel-buffer) installed on the OMERO server |
+
+<Info>
+The pixel API only affects how pixel values are retrieved. All other data — metadata, thumbnails, annotations — is fetched from the OMERO web server regardless of which pixel API is in use. You can confirm which API is active by checking the **Server type** entry in QuPath's **Image** tab.
+</Info>
+
+**Web pixel API** is the default and works on every OMERO server, but it delivers JPEG-compressed 8-bit RGB data. It is fine for viewing and annotating brightfield images, but not suitable for quantitative fluorescence analysis.
+
+**Ice pixel API** provides raw pixel values for any image type. To enable it, install the OMERO Java dependencies listed on the extension page. Note:
+
+- A public account cannot use the Ice API — authentication is required.
+- If the OMERO.server instance runs on a different host than OMERO.web, configure the server address and port in the browser's extension settings.
+- You can also set the number of parallel ICE readers in settings. More readers generally speeds up image loading.
+
+<Warning>
+Only increase the number of ICE readers if the OMERO server has the capacity. Excessive concurrent connections can make the server unresponsive for other users.
+</Warning>
+
+**Pixel data microservice API** provides raw pixel access without the Ice API's restrictions, but requires the microservice to be installed on the OMERO server. If the extension cannot detect it automatically, verify that the port in the extension settings matches the port the microservice is bound to (default `443` for HTTPS, `80` for HTTP).
+
+In the browser, before opening an image, a green or red dot indicates whether the currently selected pixel API provides raw pixel access. Once an image is opened with a particular API, that same API is used every time the image is reopened.
+
+## Sending data to an OMERO server
+
+<Warning>
+Your OMERO account must have write permissions on the server before sending any data. Public accounts typically cannot write data.
+</Warning>
+
+### Sending annotations
+
+Select the annotations you want to send and go to **OMERO → Send to OMERO → Send Annotations**. Annotations are stored as ROIs on the OMERO server.
+
+You can optionally delete existing annotations on the server before sending. You can delete annotations by all users or by a specific user — only users for whom you have sufficient permissions are listed.
+
+<Note>
+Only annotations can be sent, not detections. OMERO is not designed to handle thousands of objects, and sending a large number of detections can make the server unresponsive.
+</Note>
+
+If the image has annotation or detection measurements (visible via **Measure → Show annotation measurements** or **Measure → Show detection measurements**), those can also be sent. They are stored as **Attachments** on the OMERO server.
+
+<Warning>
+Sending measurements requires a QuPath project to be open.
+</Warning>
+
+### Sending key-value pairs
+
+QuPath project entries carry metadata as key-value pairs. Send this metadata to OMERO via **OMERO → Send to OMERO → Send key-value pairs**.
+
+When a key already exists on the server, choose one of two strategies:
+- **Replace existing key-value pairs** — overwrites matching keys and creates a new block for new ones.
+- **Keep existing key-value pairs** — creates a new block with the incoming values alongside the existing ones.
+
+You can also assign a `namespace` to the key-value pairs in OMERO.
+
+<Warning>
+Sending key-value pairs requires a QuPath project to be open.
+</Warning>
+
+### Sending image settings
+
+Channel names, colors, and display ranges (from **View → Brightness/Contrast**) can be sent to OMERO via **OMERO → Send to OMERO → Send image settings**. The image name is sent as well when a project is open.
+
+## Importing data from an OMERO server
+
+### Importing annotations
+
+Go to **OMERO → Import from OMERO → Import annotations** to convert ROIs stored on the OMERO server into QuPath annotations. You can delete all existing annotations and detections in the current image before importing.
+
+<Note>
+If the ROIs were originally created by the QuPath OMERO extension, the imported annotations will retain the same properties — including classification — that they had when exported.
+</Note>
+
+### Importing key-value pairs
+
+Go to **OMERO → Import from OMERO → Import key-value pairs** to add OMERO key-value pairs to the current project entry's metadata. You can filter by namespace and specify how to handle duplicate keys (QuPath requires unique keys).
+
+<Note>
+When you add an image to a QuPath project from the browser, key-value pairs in the default namespace and the parent entity ID/name are imported automatically. Disable this in **Edit → Preferences… → OMERO extension → Automatically import key-value pairs of default namespace and parent entities information**.
+</Note>
+
+<Warning>
+Importing key-value pairs requires a QuPath project to be open.
+</Warning>
+
+### Importing image settings
+
+Go to **OMERO → Import from OMERO → Import image settings** to pull channel names, colors, and display ranges from OMERO into the current image. Select which parameters to update. The image name can only be imported when a project is open.
+
+## Managing server connections
+
+Go to **Extensions → OMERO → Manage server connections** to see all active and inactive OMERO clients.
+
+From there you can log in, browse, log out, or remove (forget) a server. An authenticated server shows the username in parentheses next to its URL. A green circle indicates an active connection; a green circle next to an image URI indicates the image is accessible with the current account.
+
+<Note>
+- Different OMERO accounts can be logged into different servers simultaneously (account A to server X and account B to server Y). However, each server can only be reached by **one** account at a time.
+- The connections window reflects how QuPath manages OMERO connections, not your project state. Opening or closing projects does not affect OMERO connections, and vice versa.
+</Note>
+
+## Scripting
+
+Every feature of the extension can be invoked from a Groovy script, with or without the GUI open. Sample scripts are available via **Extensions → OMERO → Sample scripts** or directly in the [extension source repository](https://github.com/qupath/qupath-extension-omero/tree/main/src/main/resources/qupath/ext/omero/gui/sample-scripts).
+
+## Migrating from QuPath Web OMERO extension
+
+If you previously used the deprecated QuPath Web OMERO extension and want to update your projects to use this extension:
+
+<Steps>
+  <Step title="Open the project file">
+    Open each project's `project.qpproj` file in a plain text editor.
+  </Step>
+  <Step title="Replace the server builder class">
+    Find and replace every occurrence of:
+    ```text
+    qupath.lib.images.servers.omero.OmeroWebImageServerBuilder
+    ```
+    with:
+    ```text
+    qupath.ext.omero.core.imageserver.OmeroImageServerBuilder
+    ```
+  </Step>
+  <Step title="Save and reopen">
+    Save the file and reopen the project in QuPath. Images should now be served by the new extension.
+  </Step>
+</Steps>

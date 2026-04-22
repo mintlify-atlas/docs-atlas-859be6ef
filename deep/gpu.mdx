@@ -1,0 +1,163 @@
+---
+title: "GPU acceleration setup for deep learning in QuPath"
+description: "Configure NVIDIA GPU support for deep learning in QuPath using CUDA, cuDNN, and conda environments — including version tables for PyTorch and TensorFlow."
+---
+
+GPU acceleration can make deep learning inference dramatically faster in QuPath, but setting it up correctly requires matching specific versions of drivers, CUDA, cuDNN, and the deep learning framework. This page explains why GPU configuration is complex, which versions are required for each QuPath release, and a recommended conda-based workflow that lets you manage multiple CUDA versions on the same machine.
+
+<Warning>
+This page covers **NVIDIA GPU** support on Windows and Linux only. GPU support on recent **Apple silicon Macs** (via Metal Performance Shaders) works automatically for PyTorch-based extensions with no additional setup — simply set the device to `MPS` in InstanSeg or WSInfer.
+</Warning>
+
+## Why GPU setup is complex
+
+To use an NVIDIA GPU with Deep Java Library in QuPath, you need three components installed and version-matched:
+
+1. **GPU driver** — generally just needs to be recent; updating the driver can sometimes fix obscure errors
+2. **CUDA** — the required version changes per deep learning framework and per framework version; this is a strict requirement
+3. **cuDNN** — generally whichever version matches your CUDA version
+
+The versions are tightly coupled. DJL auto-detects your CUDA installation when downloading a framework and picks a compatible build — but it cannot verify in advance that your CUDA version is precisely correct. A mismatch can result in a broken download, an engine without GPU support, or obscure runtime errors.
+
+<Note>
+QuPath cannot bundle CUDA or cuDNN for practical and licensing reasons. You must install these separately and accept NVIDIA's license agreements.
+</Note>
+
+## Required versions
+
+### PyTorch
+
+| QuPath | DJL    | PyTorch | CUDA |
+|--------|--------|---------|------|
+| v0.7.x | 0.36.0 | 2.7.1   | 12.8 |
+| v0.6.x | 0.33.0 | 2.5.1   | 12.4 |
+| v0.5.x | 0.24.0 | 2.0.1   | 11.8 |
+| v0.4.x | 0.20.0 | 1.13.0  | 11.7 |
+
+### TensorFlow
+
+| QuPath | DJL    | TensorFlow | CUDA |
+|--------|--------|------------|------|
+| v0.7.x | 0.36.0 | 2.16.1     | 12.1 |
+| v0.6.x | 0.33.0 | 2.16.1     | 12.1 |
+| v0.5.x | 0.24.0 | 2.10.1     | 11.3 |
+| v0.4.x | 0.20.0 | 2.7.4      | 11.2 |
+
+<Warning>
+TensorFlow [dropped GPU support on Windows as of version 2.10](https://www.tensorflow.org/install/pip#windows-native). TensorFlow GPU acceleration is only available on Linux.
+</Warning>
+
+Notice that PyTorch and TensorFlow require **different CUDA versions** even within the same QuPath release. Attempting to install one global CUDA version for both is fragile. The recommended solution is conda environments.
+
+## Setup with conda environments
+
+Conda environments let you install specific CUDA and cuDNN versions in isolated environments and pair each environment with a dedicated QuPath launcher. This means you can have GPU support for different QuPath versions and different frameworks on the same machine simultaneously.
+
+### Install conda or mamba
+
+[Mamba](https://mamba.readthedocs.io) is the recommended tool — it is mostly interchangeable with conda but defaults to more permissively licensed channels. Install it via [Miniforge](https://mamba.readthedocs.io/en/latest/installation/mamba-installation.html).
+
+For the purposes of this guide, `conda` and `mamba` are interchangeable.
+
+### Setting up PyTorch with CUDA
+
+<Steps>
+  <Step title="Create a conda environment">
+    ```sh
+    mamba create -n qupath-pytorch python==3.13
+    ```
+
+    You can name the environment anything — `qupath-pytorch` is a useful convention.
+  </Step>
+  <Step title="Activate the environment">
+    ```sh
+    mamba activate qupath-pytorch
+    ```
+  </Step>
+  <Step title="Install PyTorch with the correct CUDA version">
+    Check the [PyTorch version table](#pytorch) above to identify the required CUDA version for your QuPath release, then install accordingly. For QuPath v0.7.x (PyTorch 2.7.1, CUDA 12.8):
+
+    ```sh
+    mamba install pip
+    pip install torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cu128
+    ```
+
+    For other QuPath versions, find the appropriate install command in the [PyTorch previous versions page](https://pytorch.org/get-started/previous-versions/).
+  </Step>
+  <Step title="Create a QuPath launcher">
+    With the DJL extension installed in QuPath, run **Extensions → Deep Java Library → Create launch script**. Select your conda environment path and specify the PyTorch version. QuPath will generate:
+
+    - A `.bat` file on Windows (double-click to launch)
+    - A `.sh` file on Linux (run with `bash /path/to/script.sh`)
+  </Step>
+  <Step title="Verify GPU support">
+    Launch QuPath using the new launcher script, then run the following in the script editor:
+
+    ```groovy
+    println ai.djl.engine.Engine.getEngine("PyTorch")
+    ```
+
+    A successful result shows CUDA in the capabilities list:
+
+    ```text
+    PyTorch:2.7.1, capabilities: [
+          CUDA,
+          CUDNN,
+          OPENMP,
+          MKL,
+          MKLDNN,
+    ]
+    PyTorch Library: C:\Users\yourname\.djl.ai\pytorch\2.7.1-cu128-win-x86_64
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+DJL downloads and manages its own copy of PyTorch separately from any existing PyTorch installation. In practice, pointing DJL at a pre-existing PyTorch installation is unreliable — it is more robust to let DJL download PyTorch itself after CUDA is confirmed in place.
+</Tip>
+
+### Setting up TensorFlow with CUDA (Linux only)
+
+<Steps>
+  <Step title="Create a conda environment for TensorFlow">
+    ```sh
+    mamba create -n qupath-tensorflow
+    mamba activate qupath-tensorflow
+    ```
+  </Step>
+  <Step title="Install TensorFlow with CUDA">
+    ```sh
+    pip install tensorflow[and-cuda]==2.16.1
+    ```
+  </Step>
+  <Step title="Create a QuPath launcher">
+    Follow the same process as for PyTorch: run **Extensions → Deep Java Library → Create launch script** and select the TensorFlow conda environment.
+  </Step>
+</Steps>
+
+<Warning>
+DJL will refuse to load TensorFlow if it detects an **incompatible** CUDA version — even partially. Because PyTorch and TensorFlow require different CUDA versions, you cannot use both side-by-side from a single QuPath launcher. Use separate conda environments and separate launcher scripts for each.
+</Warning>
+
+## How DJL selects a GPU build
+
+When you download a framework via **Extensions → Deep Java Library → Manage DJL Engines**, DJL checks your operating system and whether CUDA is installed, then downloads a framework build with or without GPU support accordingly. This auto-detection only works if CUDA is already correctly installed. If CUDA is missing or the wrong version is present, DJL may download a CPU-only build silently, or download a GPU build that fails at runtime.
+
+Installing CUDA via the conda environment **before** triggering the DJL download is the most reliable way to ensure DJL finds the right version.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="DJL downloaded a CPU-only build">
+    This typically means CUDA was not detected at download time. Delete the downloaded framework from `~/.djl.ai/` and re-download after confirming CUDA is installed and accessible in the conda environment. Use the QuPath launcher script that activates the conda environment.
+  </Accordion>
+  <Accordion title="Engine fails to load with a native library error">
+    Check that the CUDA version in your environment exactly matches the version required for your QuPath release (see the tables above). A driver update may also help — the GPU driver generally just needs to be recent enough to support the CUDA version.
+  </Accordion>
+  <Accordion title="TensorFlow fails even though CUDA is installed">
+    DJL is strict about TensorFlow + CUDA compatibility. Even a partially incompatible CUDA version will prevent TensorFlow from loading at all. Ensure the TensorFlow conda environment contains only the CUDA version listed in the TensorFlow table, and use a separate launcher from any PyTorch environment.
+  </Accordion>
+  <Accordion title="GPU option does not appear in InstanSeg or WSInfer">
+    The preferred device list is populated by DJL based on what it can detect. If GPU does not appear, either CUDA is not installed, the wrong CUDA version is present, or PyTorch was downloaded without GPU support. Verify with the `Engine.getEngine("PyTorch")` script above.
+  </Accordion>
+</AccordionGroup>

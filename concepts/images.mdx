@@ -1,0 +1,145 @@
+---
+title: "Image types, ImageServer, and pixel calibration in QuPath"
+description: "How QuPath handles brightfield and fluorescence images, the ImageServer abstraction for pixel access, and pixel calibration for physical area measurements."
+---
+
+QuPath is built around the assumption that you are working with large, high-resolution biological images — whole-slide scans, multiplexed fluorescence panels, or z-stacks. To handle this diversity, QuPath abstracts all pixel access through an `ImageServer` and separates how pixel values are stored from how they are displayed. Understanding these concepts helps you interpret measurements correctly, avoid common calibration mistakes, and write scripts that work reliably across different image types.
+
+## Image types
+
+When you open an image in QuPath, you set its `ImageType`. The type tells QuPath what kind of staining is present, which in turn determines which processing commands are available and how measurements are interpreted.
+
+<CardGroup cols={2}>
+  <Card title="Brightfield (H&E)" icon="droplet">
+    Standard hematoxylin and eosin stained slides. QuPath applies color deconvolution to separate the two stains from the RGB pixel values. Stain vectors are required for quantitative analysis.
+  </Card>
+  <Card title="Brightfield (other)" icon="flask">
+    Any other brightfield stain combination — for example IHC with DAB and hematoxylin. Uses the same color deconvolution pipeline as H&E but with user-defined or estimated stain vectors.
+  </Card>
+  <Card title="Fluorescence" icon="star">
+    Multiplexed or single-channel fluorescence images where each channel corresponds directly to a biological marker. No color deconvolution is needed; channel intensities are measured directly.
+  </Card>
+  <Card title="Other" icon="image">
+    Images that do not fit brightfield or fluorescence categories. Processing commands are still available, but QuPath will not apply stain-specific assumptions.
+  </Card>
+</CardGroup>
+
+## Pixels and pixel values
+
+Digital images are grids of **pixel values** — numbers that encode the signal measured at each location. How those numbers are displayed (the color, the brightness, the contrast) is controlled by a **lookup table (LUT)** and is entirely separate from the underlying data.
+
+This separation matters for analysis: adjusting brightness and contrast in QuPath changes only the LUT, not the pixel values. The raw data is always preserved.
+
+<Warning>
+**Do not use photo editing software to adjust images before analysis.** Tools like Photoshop or GIMP typically bake brightness and contrast changes into the pixel values themselves. This modifies the raw data and can invalidate all downstream quantitative measurements. Only use software that applies adjustments non-destructively via LUTs.
+</Warning>
+
+### RGB images
+
+Most brightfield images in QuPath are **RGB images** with three channels: red, green, and blue. Each pixel has three values, one per channel. QuPath displays the values under the cursor in the bottom-right corner of the viewer.
+
+A typical 8-bit RGB pixel uses values from 0 to 255 per channel. For brightfield histology, a white background has values close to `255, 255, 255`, while darkly stained tissue has lower values.
+
+### Multichannel images
+
+Fluorescence images often have more than three channels — some panels have 40 or more. QuPath supports these images fully. Use **View → Brightness/Contrast** to:
+
+- Toggle individual channels on or off for display
+- Change the color LUT for each channel
+- Adjust brightness and contrast per channel independently
+
+Use **View → Mini viewers → Show channel viewer** to see all channels simultaneously in a side-by-side layout.
+
+## Color deconvolution
+
+Brightfield RGB images don't directly encode stain concentrations — they encode amounts of red, green, and blue light. Color deconvolution is the computational technique that estimates individual stain intensities from RGB values.
+
+QuPath's color deconvolution requires:
+
+1. **Background values** — typically `255, 255, 255` for a white background.
+2. **Stain vectors** — three RGB vectors characterizing the color of each stain.
+
+```groovy
+// Access the current color deconvolution stains
+def imageData = getCurrentImageData()
+def stains = imageData.getColorDeconvolutionStains()
+if (stains != null) {
+    println "Stain 1: ${stains.getStain(1).getName()}"
+    println "Stain 2: ${stains.getStain(2).getName()}"
+}
+```
+
+<Tip>
+Use **Analyze → Preprocess → Estimate stain vectors** to let QuPath automatically estimate stain vectors from the image. Manual refinement is often needed for best results, especially with DAB staining.
+</Tip>
+
+<Warning>
+Color deconvolution produces values that are only semi-quantitative, particularly for DAB. The recovered intensities are useful for thresholding and classification but should be interpreted cautiously for strict quantitative comparisons between images or labs.
+</Warning>
+
+## The ImageServer abstraction
+
+All pixel access in QuPath goes through an `ImageServer`. This abstraction handles:
+
+- **Multi-resolution images** — whole-slide scanners store images at multiple resolution levels (full resolution, half resolution, quarter, etc.). The `ImageServer` exposes these as "downsampled" levels and returns the correct tiles on demand.
+- **Pixel metadata** — channel names, pixel type (8-bit, 16-bit, float), image dimensions, z-planes, and time points.
+- **Pixel calibration** — the physical size of each pixel in microns, which is needed for all area and length measurements.
+- **Virtual servers** — QuPath can create derived `ImageServer` instances that apply transforms (affine registration, channel reordering, cropping) without modifying the original file.
+
+```groovy
+// Inspect the current image server
+def server = getCurrentServer()
+println "Image: ${server.getPath()}"
+println "Width: ${server.getWidth()} px, Height: ${server.getHeight()} px"
+println "Channels: ${server.nChannels()}"
+println "Resolution levels: ${server.nResolutions()}"
+println "Pixel type: ${server.getPixelType()}"
+
+// List channel names
+for (int c = 0; c < server.nChannels(); c++) {
+    println "  Channel ${c}: ${server.getChannel(c).getName()}"
+}
+```
+
+## Pixel calibration
+
+Pixel calibration converts pixel coordinates and distances into physical units (usually microns). Without calibration, all QuPath area and length measurements are reported in pixels, which cannot be compared across images from different scanners or magnifications.
+
+```groovy
+// Read pixel calibration from the current image
+def cal = getCurrentServer().getPixelCalibration()
+if (cal.hasPixelSizeMicrons()) {
+    println "Pixel width:  ${cal.getPixelWidthMicrons()} µm"
+    println "Pixel height: ${cal.getPixelHeightMicrons()} µm"
+} else {
+    println "No pixel size information available"
+}
+```
+
+<Warning>
+Pixel size information is **not guaranteed to be present or correct** in every image file. Generic formats like JPEG and PNG typically omit it entirely. TIFF files may contain a "dots per inch" value that refers to print resolution, not microscopy resolution. Always sanity-check pixel sizes by measuring a known-size structure before relying on area or length measurements for publication.
+</Warning>
+
+### Magnification vs pixel size
+
+Many users think in terms of objective magnification (20×, 40×), but pixel size is the value that actually matters for measurements. Two slides scanned at 40× on different scanners can have different pixel sizes — and therefore different amounts of detail per pixel. QuPath uses pixel size, not magnification, as the fundamental unit for resolution-dependent operations.
+
+<Tip>
+When scripting resolution-dependent operations like cell detection, specify a **requested pixel size in microns** rather than a downsampling factor. This keeps your results comparable across images with different native resolutions.
+</Tip>
+
+## z-stacks and time series
+
+QuPath has basic support for z-stacks and time series. When you open such an image, sliders appear in the viewer to navigate between planes or time points. Objects in the hierarchy remember which plane they belong to.
+
+```groovy
+// Access the z-plane and time point of an object's ROI
+def obj = getSelectedObject()
+def roi = obj.getROI()
+println "Z-slice: ${roi.getZ()}"
+println "Time point: ${roi.getT()}"
+```
+
+<Note>
+QuPath's support for multidimensional images is intentionally limited. For advanced z-stack analysis, 3D segmentation, or time-lapse tracking, consider complementary tools such as Fiji/ImageJ.
+</Note>

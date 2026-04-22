@@ -1,0 +1,140 @@
+---
+title: "Measurement lists, shape statistics, and summary statistics"
+description: "Explore the three measurement sources in QuPath: measurement lists, shape statistics, and summary statistics — and when each is static or dynamically updated."
+---
+
+Every object in QuPath has a measurement list, but that is only one of three distinct sources of measurements you will encounter when working with the software. Understanding the difference between static measurement lists, dynamic shape statistics, and dynamic summary statistics is essential when scripting, exporting results, or debugging unexpected values in your data.
+
+## The three measurement sources
+
+<CardGroup cols={3}>
+  <Card title="Measurement lists" icon="list">
+    **Static.** Named numeric values stored directly on the object. Set at creation time or updated by running a specific command. Used primarily with detections as classifier features.
+  </Card>
+  <Card title="Shape statistics" icon="ruler-combined">
+    **Dynamic.** Geometric properties computed from the ROI on the fly: area, perimeter, length, point counts. Used primarily with annotations. Never stored statically.
+  </Card>
+  <Card title="Summary statistics" icon="chart-bar">
+    **Dynamic (usually).** Aggregated values computed from an annotation's or TMA core's child and descendant objects: cell counts, positive percentages, H-scores. Updated automatically when the hierarchy changes.
+  </Card>
+</CardGroup>
+
+## Measurement lists
+
+Measurement lists are the most basic and universal measurement store. Every `PathObject` — annotation, detection, or TMA core — has one. Values are stored as key–value pairs where keys are strings and values are `double` precision floating-point numbers.
+
+Measurement lists are populated by:
+
+- **Detection commands** (e.g., cell detection adds nuclear area, mean intensity per channel, etc.)
+- **"Add intensity features"** and **"Smooth features"** commands that compute texture or intensity measurements within existing ROIs
+- **Custom scripts** that calculate values and write them explicitly
+
+```groovy
+// Read all measurement list values for the selected object
+def obj = getSelectedObject()
+def ml  = obj.getMeasurementList()
+ml.getMeasurementNames().each { name ->
+    println "${name}: ${ml.getMeasurementValue(name)}"
+}
+
+// Add a custom measurement to an object
+ml.addMeasurement("My custom feature", 42.0)
+```
+
+<Note>
+Measurement list values are **static**: they do not update automatically when you move, resize, or reclassify an object. If you add a measurement by script and then change something about the object, you must run the script again to recalculate.
+</Note>
+
+## Shape statistics
+
+Shape statistics are computed on demand from the ROI geometry. Because annotations can be edited — moved, reshaped, or redrawn — it would be incorrect to cache these values statically. QuPath recalculates them whenever they are requested.
+
+Shape statistics adapt to the ROI type:
+
+| ROI type | Available statistics |
+|---|---|
+| Area ROI (polygon, rectangle, ellipse) | Area, perimeter, circularity, max/min diameter |
+| Line ROI | Length |
+| Point ROI | Number of points |
+
+```groovy
+// Compute the area of an annotation using shape statistics
+import qupath.lib.analysis.stats.RunningStatistics
+
+def annotation = getSelectedObject()
+def roi = annotation.getROI()
+
+// Area in calibrated units (µm² if pixel size is set)
+double areaMicrons = roi.getScaledArea(
+    getCurrentImageData().getServer().getPixelCalibration().getPixelWidthMicrons(),
+    getCurrentImageData().getServer().getPixelCalibration().getPixelHeightMicrons()
+)
+println "Area: ${areaMicrons} µm²"
+```
+
+## Summary statistics
+
+Summary statistics are computed for **annotation objects** and **TMA cores** based on the detections that are their descendants in the `PathObjectHierarchy`. They include:
+
+- Total detection count
+- Count per classification
+- Percentage positive (when intensity classifications are used)
+- H-score, Allred score
+- Density values (objects per unit area)
+
+Because the object hierarchy can change at any moment — new cells detected, classifications updated, parent annotations redrawn — summary statistics are kept dynamic. QuPath recomputes them each time they are queried.
+
+```groovy
+// Read summary statistics from an annotation in the results table context
+def annotation = getSelectedObject()
+
+// Summary values appear as named measurements when you call getMeasurementList()
+// on an annotation — they are computed dynamically and merged at query time
+def measList = annotation.getMeasurementList()
+println "Num detections: ${measList.getMeasurementValue("Num detections")}"
+println "Positive %: ${measList.getMeasurementValue("Positive %")}"
+```
+
+<Warning>
+**Not all summary statistics are dynamic.** The built-in pathology measurements (H-score, Positive %) update automatically. However, measurements added by third-party scripts or extensions may be written directly to the measurement list as static values. If you suspect a measurement may be stale, move or delete a child object and check whether the value changes. If it does not, you need to re-run the script that generated it.
+</Warning>
+
+## Viewing measurements in the UI
+
+When you open **Measure → Show detection measurements** or **Measure → Show annotation measurements**, QuPath assembles all three measurement sources into a single flat table. Each row is an object; each column is a measurement name. You do not need to know which source each column came from to read the table — but you do need to know this when writing scripts or diagnosing unexpected values.
+
+```groovy
+// Export a measurement table to a TSV file
+import qupath.lib.gui.measure.ObservableMeasurementTableData
+
+def server = getCurrentServer()
+def hierarchy = getCurrentHierarchy()
+def annotations = getAnnotationObjects()
+
+// Build and save measurement table programmatically
+def path = buildFilePath(PROJECT_BASE_DIR, "results", "annotation_measurements.tsv")
+def tableData = new ObservableMeasurementTableData()
+tableData.setImageData(getCurrentImageData(), annotations)
+
+new File(path).withPrintWriter { pw ->
+    pw.println(tableData.measurementNames.join("\t"))
+    for (obj in annotations) {
+        pw.println(tableData.measurementNames.collect {
+            tableData.getNumericValue(obj, it)
+        }.join("\t"))
+    }
+}
+println "Saved to: ${path}"
+```
+
+<Tip>
+When building a classifier, measurement list values are the features used for training. Make sure you have run the appropriate measurement commands — cell detection with intensity measurements enabled, or the "Add intensity features" command — before attempting to train a classifier. Shape statistics and summary statistics are not used as classifier features.
+</Tip>
+
+## Measurement sources at a glance
+
+| Source | Static or dynamic | Primary object type | Typical use |
+|---|---|---|---|
+| Measurement list | Static | Detections | Classifier features, intensity values |
+| Shape statistics | Dynamic | Annotations | Manual measurement of drawn regions |
+| Summary statistics | Dynamic (usually) | Annotations, TMA cores | Final biomarker scores, positive counts |

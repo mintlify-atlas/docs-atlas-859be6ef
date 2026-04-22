@@ -1,0 +1,85 @@
+---
+title: "Introduction to QuPath for Bioimage Analysis"
+description: "QuPath is open source software for bioimage analysis. Learn its key features, when to use it, and how version numbers work before getting started."
+---
+
+QuPath is open source software for bioimage analysis, widely used in research labs working with **whole slide images** and other large biological images. Originally designed with digital pathology in mind, QuPath provides a complete environment for viewing, annotating, detecting, classifying, and measuring structures in images — all without writing a single line of code, though it supports Groovy scripting when you need more power.
+
+<Warning>
+  QuPath is intended for **research use only**. It is not approved for clinical, diagnostic, or therapeutic purposes.
+</Warning>
+
+## What QuPath does
+
+QuPath covers the full bioimage analysis workflow from raw image to exported measurements. Whether you need to count cells, classify tissue regions, or batch-process hundreds of slides with a script, QuPath brings those capabilities together in a single application.
+
+<CardGroup cols={2}>
+  <Card title="Annotate and visualize" icon="pencil">
+    Draw regions of interest with a rich set of tools — rectangles, ellipses, polygons, brush, and wand — directly on top of whole slide images in a fast, hardware-accelerated viewer.
+  </Card>
+  <Card title="Detect cells and tissue" icon="circle-dot">
+    Run built-in algorithms to automatically detect cells, nuclei, or tissue regions inside your annotated areas, producing measurements for every detected object.
+  </Card>
+  <Card title="Classify with machine learning" icon="brain">
+    Train interactive classifiers — both pixel-level and object-level — by providing example regions. QuPath applies the classifier across your entire dataset.
+  </Card>
+  <Card title="Script and automate" icon="code">
+    Automate repetitive analysis using Groovy scripts. Record your GUI actions as a workflow, then convert them to scripts that run across entire projects.
+  </Card>
+  <Card title="Integrate with other tools" icon="puzzle-piece">
+    Connect with ImageJ, OpenCV, OMERO, and the Java Topology Suite. Open images from hundreds of formats via Bio-Formats and OpenSlide.
+  </Card>
+  <Card title="Extend with plugins" icon="plug">
+    Install extensions from the QuPath team and the community to add deep learning models (StarDist, InstanSeg, WSInfer), new file readers, and additional analysis tools.
+  </Card>
+</CardGroup>
+
+## Key features at a glance
+
+- **Whole slide image support** — handles gigapixel images from Leica, Zeiss, Hamamatsu, Aperio, and many other scanners via Bio-Formats and OpenSlide
+- **Multiplexed data** — works with multi-channel fluorescence images and cyclic imaging data
+- **Interactive machine learning** — object and pixel classifiers you train by example, no coding required
+- **Groovy scripting** — automate analysis, query results, and integrate with Java libraries
+- **Cross-platform** — runs on Windows, macOS (Intel and Apple silicon), and Linux
+- **Growing extension ecosystem** — deep learning inference, new segmentation algorithms, and more
+
+## When to use QuPath
+
+QuPath is a strong choice when you are:
+
+- Analyzing **digitized histology slides** (H&E, IHC, special stains) in a research context
+- Working with **fluorescence whole slide images** or **multiplexed tissue imaging** data
+- Running **quantitative biomarker studies** where you need measurements from thousands of cells
+- Setting up **reproducible batch pipelines** across large image cohorts with scripting
+- Prototyping analysis interactively before scaling up with automation
+
+QuPath is less suited to tasks that require real-time clinical decision support, or to images outside the life sciences where its built-in algorithms (designed around biological staining) may not apply cleanly.
+
+## How QuPath version numbers work
+
+QuPath follows **MAJOR.MINOR.PATCH** semantic versioning:
+
+| Version part | Meaning | Should you update? |
+|---|---|---|
+| PATCH (e.g. 0.6.**1**) | Bug fixes only | Yes — update promptly |
+| MINOR (e.g. 0.**6**.0) | New features; behavior may change | Wait until between projects |
+| MAJOR (e.g. **1**.0.0) | Significant changes | Plan migration carefully |
+
+<Tip>
+  When you publish work that uses QuPath, cite the [original QuPath paper](https://doi.org/10.1038/s41598-017-17204-5) and note the exact version number you used. This helps other researchers reproduce your analysis.
+</Tip>
+
+<Note>
+  Avoid mixing MAJOR or MINOR versions within the same analysis study. Cell detection and classification results can differ between versions, so finish a project on the version you started with and apply PATCH updates only.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/getting-started/installation">
+    Download and install QuPath on Windows, macOS, or Linux.
+  </Card>
+  <Card title="First steps" icon="shoe-prints" href="/getting-started/first-steps">
+    Open your first image, annotate regions, detect cells, and save your results.
+  </Card>
+</CardGroup>

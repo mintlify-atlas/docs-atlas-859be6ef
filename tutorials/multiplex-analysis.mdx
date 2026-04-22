@@ -1,0 +1,177 @@
+---
+title: "Multiplexed fluorescence image analysis in QuPath"
+description: "Detect cells in multiplexed fluorescence images, build per-marker classifiers, apply them sequentially to assign composite phenotypes, and query co-expression."
+---
+
+Multiplexed fluorescence imaging captures many protein markers simultaneously in a single tissue section, making it possible to study co-expression, cell phenotyping, and spatial relationships between cell populations. QuPath supports multiplexed analysis through a workflow that detects all cells using a nuclear marker, measures every channel in multiple cell compartments, and then classifies cells as positive or negative for each marker independently before combining the results into composite classifications. This tutorial uses the LuCa-7color sample image to demonstrate the full pipeline.
+
+<Note>
+  If you need to quantify stained areas or create tissue annotations before running cell detection, see the [measuring areas](/tutorials/measuring-areas) and [pixel classification](/tutorials/pixel-classification) tutorials. Those examples use brightfield stains, but the same methods apply to fluorescence — just select the channel of interest instead of DAB.
+</Note>
+
+## Before you begin
+
+### Create a project
+
+Working within a [project](/tutorials/projects) is essential for multiplexed analysis. Classifiers generated during the workflow must be saved to the project so they can be reused and combined later.
+
+### Set the image type
+
+Open your image and set the image type to **Fluorescence**. Double-click the image type shown in the **Image** tab to change it. This tells QuPath that high pixel values represent more signal — the opposite of brightfield, where structures are darker than the background.
+
+<Tip>
+  The **Fluorescence** type applies even to non-fluorescence multiplexed modalities such as imaging mass cytometry, as long as the signal convention (bright = more) holds.
+</Tip>
+
+### Set up channel names
+
+Channel names become the names of cell measurements and classifications, so they need to be accurate and concise. Open **Brightness/Contrast** and double-click any channel entry to edit its name. Remove any extraneous text (e.g. "(Opal 540)") and keep only the marker name (e.g. "CD8").
+
+<Tip>
+  To rename multiple channels quickly, create a plain-text list of the new names (one per line), copy it to the clipboard, select the corresponding channels in the Brightness/Contrast dialog, and press **Ctrl+V** to paste all names at once.
+
+  Alternatively, rename channels with a script:
+
+  ```groovy
+  setChannelNames(
+      'PDL1',
+      'CD8',
+      'FoxP3',
+      'CD68',
+      'PD1',
+      'CK'
+  )
+  ```
+
+  You can also save and reload Brightness/Contrast settings by entering a name in the **Settings** field and clicking **Save**.
+</Tip>
+
+### Set up classifications
+
+Make the channel names available as object classifications. In the **Annotations** tab, right-click the class list (or click the **▸** button) and choose **Populate from image channels**. This creates one classification per channel, ready for use in classifier training.
+
+## Detect and measure cells
+
+<Steps>
+  <Step title="Select a nuclear channel">
+    Identify one channel that reliably labels all nuclei — DAPI is the most common choice. Cell detection will use this channel to find nuclei, then measure all other channels in the resulting cell and nucleus compartments.
+  </Step>
+  <Step title="Create a region of interest">
+    Draw an annotation around the area you want to analyze, or create a full-image annotation using **Objects → Create full image annotation**. Cell detection runs within the selected annotation.
+  </Step>
+  <Step title="Run cell detection">
+    Go to **Analyze → Cell detection → Cell detection**. Adjust the detection parameters (threshold, nucleus size constraints, cell expansion radius) until the detected cells look correct for your nuclear channel. Because channel names were established before detection, all per-channel measurements in the results will have accurate, readable names.
+  </Step>
+  <Step title="Verify measurements">
+    Open **Measure → Show measurement maps** and browse through the measurements. You should see named measurements for each channel in each compartment (e.g. **CD8: Nucleus: Mean**, **CK: Cell: Mean**). If the names look wrong, the channel names may not have been set before detection — correct them and re-run detection.
+  </Step>
+</Steps>
+
+## Create a classifier for each marker
+
+With cells detected and measured, the next step is to classify cells as positive or negative for each marker independently. QuPath provides two approaches.
+
+<Tabs>
+  <Tab title="Simple thresholding">
+    For markers with a clear bimodal distribution, a single-measurement threshold is the fastest approach.
+
+    <Steps>
+      <Step title="Open the single measurement classifier">
+        Go to **Classify → Object classification → Create single measurement classifier**.
+      </Step>
+      <Step title="Set the channel filter">
+        Use the **Channel filter** drop-down to select the marker you want to classify. This automatically populates sensible defaults for the measurement and threshold options below.
+      </Step>
+      <Step title="Choose a measurement and threshold">
+        Select the measurement you want to threshold (e.g. **PDL1: Cell: Mean**) using the **Measurement** drop-down. Adjust the **Threshold** slider while watching the **Live preview** to find the value that best separates positive from negative cells.
+      </Step>
+      <Step title="Assign classifications">
+        Set **Above threshold** to the marker name (e.g. **PDL1**) and leave **Below threshold** blank or set to **Unclassified**. This means only positive cells receive a classification — unclassified cells are treated as negative.
+      </Step>
+      <Step title="Save the classifier">
+        Check the **Classifier name** field (it should match the marker name) and click **Save**. Repeat this process for each remaining marker.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Machine learning">
+    When thresholding a single measurement is not sufficient, training a machine learning classifier using annotated examples gives more control.
+
+    <Steps>
+      <Step title="Create duplicate training images">
+        Run **Classify → Training Images → Create duplicate channel training images** to generate one duplicate image per channel in your project. These duplicates carry across all the cell detections from your original image, displayed in the corresponding channel's grayscale view — making it much easier to annotate positive and negative cells for one marker at a time without confusion from other channels.
+
+        Enable the **Initialize Points annotation** option — it creates a starting point annotation that may help later.
+      </Step>
+      <Step title="Open a duplicate image">
+        Open the duplicate image for the first marker you want to train. You should see the original detections in place.
+      </Step>
+      <Step title="Set up the classifier options">
+        Go to **Classify → Object classification → Train object classifier**. Under **Features**, choose **Filtered by output classes** — this automatically restricts the features used for training to only measurements whose names contain the target marker name. This prevents classifiers for one marker from accidentally using measurements from a completely different marker.
+
+        <Tip>
+          Be careful if any marker names are substrings of other marker names (e.g. CD8 and CD88). The filter is case-insensitive and will match partial names.
+        </Tip>
+      </Step>
+      <Step title="Annotate positive and negative cells">
+        Draw annotations (points or areas) over cells where you are confident about the classification:
+
+        - Assign positive cells the classification matching the marker (e.g. **FoxP3**).
+        - Assign negative cells the special classification **Ignore\***.
+
+        Do not use any other classifications in training annotations.
+      </Step>
+      <Step title="Train and save">
+        Click **Live update** to train and preview the classifier. Add more annotations where it makes mistakes, then enter a name and click **Save**. Open the next duplicate image and repeat for all remaining markers.
+      </Step>
+    </Steps>
+
+    <Tip>
+      Three habits make single-channel training much easier:
+      - Toggle cells off (**D** key) most of the time, and only turn them on to verify results.
+      - View the channel in grayscale mode via the Brightness/Contrast dialog.
+      - Hide unclassified cells by right-clicking **Unclassified** in the class list and toggling visibility off.
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Combine and apply classifiers
+
+<Steps>
+  <Step title="Return to your original image">
+    Open the original image (not one of the duplicates) where you want the final combined classification.
+  </Step>
+  <Step title="Load and apply classifiers">
+    Go to **Classify → Object classification → Load object classifier**. All saved classifiers in the project appear in the list. Select any combination of them and click **Apply classifiers sequentially** to apply all of them to the detected cells.
+
+    Each classifier runs in order and adds its component to each cell's classification. The result is a composite classification such as **CK: CD8** (a CK-positive, CD8-positive cell) or **FoxP3** (a FoxP3-positive only cell).
+  </Step>
+  <Step title="Create a composite classifier (optional)">
+    To avoid re-selecting classifiers every time, go to **Classify → Object classification → Create composite classifier** and combine them into a single named classifier you can load with one click.
+  </Step>
+</Steps>
+
+## Interpreting results
+
+With multiple classifiers applied, the image can become visually complex. Several tools help:
+
+- The **status bar** in the bottom right of the viewer shows the classification of whichever cell your cursor is hovering over.
+- **View → Show channel viewer** displays all channels side-by-side. Right-click the channel viewer to customize its layout.
+- In the **Annotations** tab, right-click the class list and choose **Populate from existing objects → All classes** to build a list of all classifications present in the image. Use the filter box to find specific classes and toggle their visibility using the eye icon or **Spacebar**.
+- Right-click the image and choose **Cells → Centroids only** to display each cell as a small shape whose form encodes the number of classification components. This makes it easier to spot subtle differences between related classifications (e.g. **CD8** vs. **CD8: FoxP3**) than relying on color differences alone.
+
+<Note>
+  Each cell in QuPath has exactly one classification, but that classification can be composite — composed of multiple parts joined with colons (e.g. `CK: CD8: FoxP3`). When you compare two cells' classifications, the entire composite is compared at once. You can extract the individual components using the `PathClassTools.splitNames()` method in a script.
+</Note>
+
+## Query co-expression
+
+Once cells carry composite classifications, you can query co-expression using the measurement table, scripting, or annotation-based statistics. Select an annotation and check the **Annotations** tab to see counts and percentages broken down by classification. For more complex queries, use a Groovy script to count cells by class:
+
+```groovy
+def pathObject = getSelectedObject()
+def pathClass = pathObject.getPathClass()
+def parts = PathClassTools.splitNames(pathObject.getPathClass())
+println(parts)
+```
+
+For batch export of measurements across an entire project, see the [exporting measurements tutorial](/tutorials/exporting-measurements).

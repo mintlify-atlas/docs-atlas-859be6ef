@@ -1,0 +1,146 @@
+---
+title: "Pixel classification: training and applying"
+description: "Train a pixel classifier in QuPath to segment tissue regions by example, choose features effectively, handle image variation, and generate area measurements."
+---
+
+A thresholder is the simplest pixel classifier QuPath offers — its "training" is just adjusting a threshold value. But QuPath also supports fully trained pixel classifiers that incorporate rich image features and machine learning, making it possible to segment tissue regions that a simple threshold cannot reliably distinguish. This tutorial covers how to train a pixel classifier, choose effective features, refine predictions by adding annotations, and generate area measurements from the final classifier.
+
+<Tip>
+  Read the [measuring areas tutorial](/tutorials/measuring-areas) before this one. It introduces thresholding, which is both a prerequisite concept and a simpler alternative to try first.
+</Tip>
+
+## When to use a pixel classifier
+
+A threshold works well when the regions you want to segment differ clearly in a single channel (e.g. DAB staining vs. background). Use a trained pixel classifier when:
+
+- Simple thresholding is not accurate enough (e.g. staining variation, complex tissue morphology).
+- You need to distinguish three or more classes simultaneously (e.g. tumor, stroma, and background).
+- You want to define regions by texture or structure rather than intensity alone.
+
+## Getting started with live prediction
+
+<Steps>
+  <Step title="Open the pixel classifier">
+    Go to **Classify → Pixel classification → Train pixel classifier**.
+  </Step>
+  <Step title="Draw initial training annotations">
+    Draw small annotations in representative areas of each class you want to segment, and assign each annotation the appropriate classification. You do not need many — even one annotation per class is enough to get a first prediction.
+  </Step>
+  <Step title="Enable live prediction">
+    Click **Live prediction**. QuPath immediately trains a classifier on your annotations and shows a color-coded overlay of its predictions across the image. Press **C** (or click the **C** button in the toolbar) to toggle the overlay on and off, and use the opacity slider to control its intensity.
+  </Step>
+  <Step title="Refine by adding more annotations">
+    Examine where the classifier is wrong and draw more annotations in those areas. With live prediction active, the classifier updates continuously as you add annotations.
+  </Step>
+</Steps>
+
+## Choosing annotations effectively
+
+The quality of your training annotations has a large impact on classifier accuracy. Keep two principles in mind:
+
+- **Use small, diverse annotations.** If you give the classifier many examples of pixels that all look nearly the same, it learns less than from a set of varied examples. Aim for small regions that capture the range of appearances within each class.
+- **Balance your classes.** The pie charts shown in the classifier dialog display the proportion of training samples for each class. Try to keep these roughly equal; a heavily imbalanced training set can bias the classifier toward the majority class.
+
+## Configuring classifier options
+
+The pixel classifier dialog exposes several parameters that affect accuracy and performance.
+
+<AccordionGroup>
+  <Accordion title="Classifier type">
+    **Artificial neural networks** and **Random trees** are generally good choices. **K nearest neighbor** can work with point annotations but becomes very slow with large training regions. Click **Edit** next to the classifier type to access additional options.
+  </Accordion>
+  <Accordion title="Resolution">
+    Controls the resolution of the image used for classification. Lower resolution means faster processing and less memory, but coarser output. Choose the lowest resolution that is still accurate enough for your application.
+  </Accordion>
+  <Accordion title="Features">
+    Determines what image information the classifier has access to. See the feature selection section below.
+  </Accordion>
+  <Accordion title="Output">
+    Most classifiers can output a single classification per pixel. Some can also output a pseudoprobability value (rescaled to 0–255) for each class. This requires more memory but can help assess prediction confidence.
+  </Accordion>
+  <Accordion title="Region">
+    Controls which part of the image the live preview covers. This does not affect the final results — it only limits where the overlay is computed during parameter adjustment.
+  </Accordion>
+</AccordionGroup>
+
+## Selecting features
+
+Click **Edit** next to **Features** to open the feature selection dialog. Features are transformed versions of the image that the classifier uses to make decisions.
+
+**Channels**: Choose only the channels relevant to your task. For DAB-stained tissue, use the **DAB** channel. For fluorescence, use the marker channels of interest.
+
+**Scales**: Adding multiple scales lets the classifier consider both fine detail and broader context. Start with two or three scales.
+
+**Feature types and their uses**:
+
+| Feature | Best for |
+|---|---|
+| Gaussian filter | General-purpose color and intensity |
+| Laplacian of Gaussian | Blob-like structures, some edges |
+| Weighted deviation | Textured vs. smooth areas |
+| Gradient magnitude | Edges and boundaries |
+| Structure tensor eigenvalues | Long, fibrous structures |
+| Structure tensor coherence | Oriented regions (aligned cells, fibers) |
+| Hessian determinant | Compact blob detection |
+| Hessian eigenvalues | Long, thread-like structures |
+
+<Tip>
+  Start with fewer features rather than more. A smaller set of well-chosen features often produces a better classifier than throwing everything in — overfitting is a real risk, and more features mean longer training and classification times.
+</Tip>
+
+Use the drop-down menu below the preview image in the classifier dialog to visualize individual features. The **Show** button next to **Features** can export a feature stack to ImageJ for detailed exploration.
+
+## Knowing the limits
+
+Pixel classifiers work from local texture information. They cannot reliably make distinctions that require broader pathological context, such as distinguishing benign from malignant in ambiguous cases. A reasonable expectation for a tumor classifier is that it identifies "vaguely epithelial" regions — not that it performs expert-level diagnosis.
+
+When a classifier is unreliable in some areas, annotate those regions as a separate class and use the **Ignore\*** classification. Areas classified as **Ignore\*** are excluded from area measurements, so your Tumor % will be calculated as a proportion of *classified* tissue rather than of the entire annotated region.
+
+<Tip>
+  The **Ignore\*** classification is important for keeping measurements meaningful. Any class whose name ends with `*` does not contribute to area measurements.
+</Tip>
+
+## Handling variation across images
+
+A classifier trained on a single image often performs poorly on others due to staining variation, biological differences, or imaging conditions. QuPath provides two approaches to train across multiple images.
+
+<Tabs>
+  <Tab title="Train from multiple images">
+    Click **Load training** in the classifier dialog and select the images from your project whose annotations you want to include in training. All selected images must already have annotations saved.
+
+    <Warning>
+      Training from multiple images requires substantially more memory and computation. Keep your training annotations small and diverse to manage this.
+    </Warning>
+  </Tab>
+  <Tab title="Create a training image">
+    Create a composite training image from regions extracted from multiple images in your project:
+
+    <Steps>
+      <Step title="Annotate source regions">
+        In each source image, draw rectangle annotations around representative regions and assign them a classification (e.g. **Training**) so they can be identified later. Save the data for each image.
+      </Step>
+      <Step title="Create region annotations">
+        Run **Classify → Training images → Create region annotations** to help with this process.
+      </Step>
+      <Step title="Build the training image">
+        Run **Classify → Training images → Create training image** and select the classification you used. QuPath stitches the annotated regions from across your project into a single composite image and adds it to the project.
+      </Step>
+      <Step title="Train on the composite image">
+        Open the composite image and train your pixel classifier on it as normal. The classifier will have seen examples from multiple source images.
+      </Step>
+    </Steps>
+
+    <Tip>
+      The training image references the original pixel data rather than duplicating it. If QuPath needs to read from too many sources, performance may suffer. In that case, export the training image as a pyramidal OME-TIFF using **File → Export image → OME TIFF** for better read performance.
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Generating measurements and objects
+
+Once you are satisfied with the classifier, enter a name and click **Save**. Then use the buttons at the bottom of the dialog to:
+
+- **Measure**: Add pixel classification area measurements to existing annotation objects. You can specify which objects to measure and add a label to identify the measurements later.
+- **Create objects**: Generate new annotation objects from the classified regions.
+
+You can reload a saved classifier at any time via **Classify → Pixel classification → Load pixel classifier**.

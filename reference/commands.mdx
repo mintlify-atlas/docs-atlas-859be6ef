@@ -1,0 +1,418 @@
+---
+title: "QuPath menu commands: full reference organized by menu"
+description: "Complete reference for every QuPath menu command, organized by menu. Covers File, Edit, Tools, View, Objects, TMA, Measure, Analyze, Classify, and more."
+---
+
+QuPath exposes nearly all of its functionality through its menu bar. This page documents every command organized by menu. If you know what you want to do but can't find the right command, press `Ctrl+L` to open the **Command List** — a searchable index of every command in the application.
+
+<AccordionGroup>
+
+  <Accordion title="File">
+
+    ### Project commands
+
+    | Command | Description |
+    |---|---|
+    | **File → Project → Create project** | Create a new project. It's often easier to drag an empty folder onto QuPath to create one. |
+    | **File → Project → Open project** | Open an existing project. Dragging the project folder onto QuPath is usually faster. |
+    | **File → Project → Close project** | Close the current project and any open images. |
+    | **File → Project → Add images** | Add images to the current project. You can also drag files onto the main window. |
+    | **File → Project → Export image list** | Export a list of image paths for all images in the project. |
+    | **File → Project → Edit project metadata** | Add key-value metadata to images, making them easier to sort and query. |
+    | **File → Project → Check project URIs** | Verify image URIs and repair broken links when files have moved. |
+    | **File → Project → Import images from v0.1.2** | Recover data from a legacy QuPath v0.1.2 project. |
+
+    ### Opening and saving
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **File → Open…** | `Ctrl+O` | Open an image using a file chooser. Dragging a file onto the viewer also works. |
+    | **File → Open URI…** | `Shift+Ctrl+O` | Open an image by entering a URI — useful for images hosted on OMERO or remote servers. |
+    | **File → Reload data** | `Ctrl+R` | Reload previously saved data for the current image (a powerful form of undo). |
+    | **File → Save** | `Ctrl+S` | Save a `.qpdata` file for the current image. Best used within a project. |
+    | **File → Save As** | `Shift+Ctrl+S` | Save a `.qpdata` file to a specified path. Prefer using projects over this command. |
+
+    ### Exporting images
+
+    | Command | Description |
+    |---|---|
+    | **File → Export images → Original pixels** | Export an image region as raw pixel data from the original image. |
+    | **File → Export images → Rendered RGB (with overlays)** | Export an image region as RGB, exactly as it appears in the viewer with overlays. |
+    | **File → Export images → OME TIFF** | Write image regions as OME-TIFF, including pyramidal support. |
+    | **File → Export images → Rendered SVG** | Export the selected region as an SVG with annotations stored as vectors. |
+
+    ### Exporting snapshots
+
+    | Command | Description |
+    |---|---|
+    | **File → Export snapshot → Main window screenshot** | Copy the screen area of the QuPath window (including dialogs) to the clipboard. |
+    | **File → Export snapshot → Main window content** | Copy the main window contents (excluding overlapping dialogs) to the clipboard. |
+    | **File → Export snapshot → Current viewer content** | Copy the current viewer as an RGB image to the clipboard. |
+    | **File → Export snapshot → Current viewer content (SVG)** | Export viewer content as an SVG with vector annotations. |
+
+    ### Object import/export
+
+    | Command | Description |
+    |---|---|
+    | **File → Import objects from file** | Import objects from GeoJSON or `.qpdata` files. |
+    | **File → Export objects as GeoJSON** | Export all objects as GeoJSON to a file. |
+
+    ### TMA data
+
+    | Command | Description |
+    |---|---|
+    | **File → TMA data → Import TMA map** | Import a TMA grid map containing Case ID values for each core. |
+    | **File → TMA data → Export TMA data** | Export TMA data in a format compatible with the TMA data viewer. |
+    | **File → TMA data → Launch TMA data viewer** | Open the TMA data viewer to visualize previously exported TMA core data. |
+
+    | Command | Description |
+    |---|---|
+    | **File → Quit** | Quit QuPath. |
+
+  </Accordion>
+
+  <Accordion title="Edit">
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Edit → Undo** | `Ctrl+Z` | Undo the last action. Undo history is limited and disabled automatically when very many objects are present. |
+    | **Edit → Redo** | `Shift+Ctrl+Z` | Redo the last undone action. |
+    | **Edit → Paste** | — | Paste clipboard contents. GeoJSON objects are pasted into the current image; text is opened in the script editor. |
+    | **Edit → Paste objects to current plane** | — | Paste GeoJSON objects onto the current z-slice and timepoint, generating new IDs to avoid duplicates. |
+    | **Edit → Preferences…** | `Ctrl+,` | Open the preferences dialog to customize QuPath's appearance and behavior. |
+    | **Edit → Reset preferences** | — | Reset all preferences to their defaults. |
+
+    ### Copy to clipboard
+
+    | Command | Description |
+    |---|---|
+    | **Edit → Copy to clipboard → Selected objects** | Copy selected objects to the clipboard as GeoJSON. |
+    | **Edit → Copy to clipboard → Annotation objects** | Copy all annotation objects to the clipboard as GeoJSON. |
+    | **Edit → Copy to clipboard → Current viewer** | Copy the current viewer content as an RGB image. |
+    | **Edit → Copy to clipboard → Main window content** | Copy the main window contents (excluding dialogs). |
+    | **Edit → Copy to clipboard → Main window screenshot** | Copy the main window area including any overlapping dialogs. |
+    | **Edit → Copy to clipboard → Full screenshot** | Take a full screenshot and copy it to the clipboard. |
+
+  </Accordion>
+
+  <Accordion title="Tools">
+
+    Select drawing tools from the toolbar or using keyboard shortcuts. The active tool determines what happens when you click in the viewer.
+
+    | Tool | Shortcut | Description |
+    |---|---|---|
+    | **Move** | `M` | Pan the image and translate selected objects. |
+    | **Rectangle** | `R` | Click and drag to draw a rectangle annotation. Hold `Shift` to constrain to a square. |
+    | **Ellipse** | `O` | Click and drag to draw an ellipse annotation. Hold `Shift` to constrain to a circle. |
+    | **Line** | `L` | Click and drag to draw a line annotation. Right-click the toolbar button to enable arrowheads. |
+    | **Polygon** | `P` | Click individual points (double-click to end) or click and drag to create a closed polygon. |
+    | **Polyline** | `V` | Click individual points (double-click to end) or click and drag to create an open polyline. |
+    | **Brush** | `B` | Paint with a brush whose size scales with the current zoom level. |
+    | **Points** | `.` | Click to add point annotations. |
+    | **Selection mode** | `Shift+S` | Convert drawing tools into selection tools. |
+
+  </Accordion>
+
+  <Accordion title="View">
+
+    ### Panels and dialogs
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **View → Show analysis pane** | `Shift+A` | Show or hide the main analysis pane with Project, Image, and Object tabs. |
+    | **View → Show command list** | `Ctrl+L` | Open a searchable list of all QuPath commands. |
+    | **View → Show recent commands** | `Ctrl+P` | Show a list of recently used commands. |
+    | **View → Brightness/Contrast** | `Shift+C` | Open the brightness and contrast dialog for adjusting channel display. |
+    | **View → Show log** | `Shift+Ctrl+L` | Show the application log — essential for debugging errors. |
+    | **View → Show memory monitor** | — | Track memory usage and clear the cache if needed. |
+    | **View → Show input display** | — | Display mouse clicks and keypresses on screen, useful for demos. |
+    | **View → Show view tracker** | — | Record zoom and panning movements for playback and analysis. |
+    | **View → Show slide label** | — | Show the slide label image if one is embedded in the file. |
+
+    ### Multi-view
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **View → Multi-view → Grid 1×1** | — | Use a single viewer. |
+    | **View → Multi-view → Grid 1×2 (horizontal)** | — | Two viewers arranged horizontally. |
+    | **View → Multi-view → Grid 2×1 (vertical)** | — | Two viewers arranged vertically. |
+    | **View → Multi-view → Grid 2×2** | — | Four viewers in a 2×2 grid. |
+    | **View → Multi-view → Grid 3×3** | — | Nine viewers in a 3×3 grid. |
+    | **View → Multi-view → Add row / Add column** | — | Add additional rows or columns to the viewer grid. |
+    | **View → Multi-view → Synchronize viewers** | `Alt+Ctrl+S` | Synchronize panning and zooming across all open viewers. |
+    | **View → Multi-view → Match viewer resolutions** | — | Adjust zoom so that all viewers show the same physical resolution. |
+    | **View → Multi-view → Detach viewer from grid** | — | Open the selected viewer in a floating window. |
+    | **View → Show channel viewer** | — | Open a side-by-side channel viewer, useful for multiplexed fluorescence images. |
+    | **View → Show mini viewer** | — | Show a zoomed view of the pixel under the cursor. |
+
+    ### Zoom
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **View → Zoom → 400%** | — | Set zoom to 400% (downsample 0.25). |
+    | **View → Zoom → 100%** | — | Set zoom to 100% (downsample 1). |
+    | **View → Zoom → 10%** | — | Set zoom to 10% (downsample 10). |
+    | **View → Zoom → 1%** | — | Set zoom to 1% (downsample 100). |
+    | **View → Zoom → Zoom in / Zoom out** | `+` / `-` | Zoom in or out in the current viewer. |
+    | **View → Zoom → Zoom to fit** | — | Fit the whole image in the viewer. |
+    | **View → Rotate image** | — | Visually rotate the image for display only (coordinates are unchanged). |
+
+    ### Display toggles
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **View → Show annotations** | `A` | Show or hide annotation objects. |
+    | **View → Fill annotations** | `Shift+F` | Fill or unfill annotation ROI interiors. |
+    | **View → Show annotation names** | `N` | Show or hide annotation name labels. |
+    | **View → Show detections** | `D` | Show or hide detection objects. |
+    | **View → Fill detections** | `F` | Fill or unfill detection ROI interiors. |
+    | **View → Show TMA grid** | `G` | Show or hide the TMA grid overlay. |
+    | **View → Show TMA grid labels** | — | Show or hide TMA core label text. |
+    | **View → Show pixel classification** | `C` | Show or hide the pixel classification overlay. |
+    | **View → Show object connections** | — | Show connections between objects (e.g. Delaunay triangulation). |
+    | **View → Show slide overview** | — | Toggle the clickable thumbnail used for navigation. |
+    | **View → Show cursor location** | — | Show or hide the cursor coordinate readout. |
+    | **View → Show scalebar** | — | Show or hide the viewer scalebar. |
+    | **View → Show grid** | `Shift+G` | Show or hide the counting grid overlay. |
+    | **View → Set grid spacing** | — | Configure the counting grid spacing. |
+
+    ### Cell display
+
+    | Command | Description |
+    |---|---|
+    | **View → Cell display → Cell boundaries only** | Draw only the outer cell boundary ROI. |
+    | **View → Cell display → Nuclei only** | Draw only the nuclear ROI. |
+    | **View → Cell display → Nuclei & cell boundaries** | Draw both nucleus and cell boundary ROIs where available. |
+    | **View → Cell display → Cell centroids only** | Draw cell centroids; shape and color reflect classification. |
+
+  </Accordion>
+
+  <Accordion title="Objects">
+
+    ### Deleting objects
+
+    | Command | Description |
+    |---|---|
+    | **Objects → Delete → Delete selected objects** | Delete all currently selected objects. |
+    | **Objects → Delete → Delete all objects** | Delete every object in the current image. |
+    | **Objects → Delete → Delete all annotations** | Delete all annotation objects only. |
+    | **Objects → Delete → Delete all detections** | Delete all detection objects only. |
+
+    ### Selecting objects
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Objects → Select → Reset selection** | `Alt+Ctrl+R` | Deselect all objects. |
+    | **Objects → Select → Select TMA cores** | `Alt+Ctrl+T` | Select all TMA cores. |
+    | **Objects → Select → Select annotations** | `Alt+Ctrl+A` | Select all annotation objects. |
+    | **Objects → Select → Select all detections** | `Alt+Ctrl+D` | Select all detections (including cells and tiles). |
+    | **Objects → Select → Select cells** | `Alt+Ctrl+C` | Select all cell objects. |
+    | **Objects → Select → Select tiles** | — | Select all tile objects. |
+    | **Objects → Select → Select objects by classification** | — | Select objects matching a specified classification. |
+    | **Objects → Select → Select objects on current plane** | — | Select all objects visible on the current z-slice and timepoint. |
+
+    ### Locking
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Objects → Lock → Lock selected objects** | `Shift+Ctrl+K` | Lock selected objects to prevent accidental editing. |
+    | **Objects → Lock → Unlock selected objects** | `Alt+Ctrl+K` | Unlock selected objects. |
+    | **Objects → Lock → Toggle selected objects lock** | `Ctrl+K` | Toggle the locked state of selected objects. |
+
+    ### Annotation operations
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Objects → Annotations → Specify annotation** | — | Create a rectangle or ellipse with exact size and position. |
+    | **Objects → Annotations → Create full image annotation** | `Shift+Ctrl+A` | Create an annotation covering the full image dimensions. |
+    | **Objects → Annotations → Insert into hierarchy** | `Shift+Ctrl+I` | Resolve parent/child relationships for selected objects. |
+    | **Objects → Annotations → Resolve hierarchy** | `Shift+Ctrl+R` | Set parent/child relationships for all objects based on ROI containment. |
+    | **Objects → Annotations → Transform annotations** | `Shift+Ctrl+T` | Interactively translate and rotate the selected annotation. |
+    | **Objects → Annotations → Duplicate selected annotations** | `Shift+D` | Duplicate selected annotations in place. |
+    | **Objects → Annotations → Copy annotations to current plane** | `Shift+Ctrl+V` | Copy selected annotations to the current z-slice and timepoint. |
+    | **Objects → Annotations → Transfer last annotation** | `Shift+E` | Bring the last annotation into the current viewer (or recover a deleted one). |
+    | **Objects → Annotations → Expand annotations** | — | Expand or contract selected annotations, optionally removing the interior. |
+    | **Objects → Annotations → Split annotations** | — | Split disconnected annotation pieces into separate objects. |
+    | **Objects → Annotations → Split annotations by lines** | — | Split area annotations using line annotations as cutting guides. |
+    | **Objects → Annotations → Remove fragments & holes** | — | Remove small disconnected fragments from complex annotations. |
+    | **Objects → Annotations → Fill holes** | — | Fill internal holes in annotations. |
+    | **Objects → Annotations → Make inverse** | — | Create an annotation representing everything outside the selected annotation. |
+    | **Objects → Annotations → Merge selected** | — | Merge selected annotations into a single annotation. |
+    | **Objects → Annotations → Simplify shape** | — | Reduce vertices in selected annotations using a tolerance threshold. |
+
+    | Command | Description |
+    |---|---|
+    | **Objects → Show object descriptions** | Show text, Markdown, or HTML descriptions attached to selected annotations. |
+    | **Objects → Refresh object IDs** | Regenerate all object IDs to ensure uniqueness. |
+    | **Objects → Refresh duplicate object IDs** | Regenerate only duplicate object IDs. |
+
+  </Accordion>
+
+  <Accordion title="TMA">
+
+    Tissue microarray (TMA) commands for managing core grids and their metadata.
+
+    | Command | Description |
+    |---|---|
+    | **TMA → TMA dearrayer** | Automatically identify TMA cores and their grid arrangement. |
+    | **TMA → Specify TMA grid** | Manually define a TMA grid with labels and core diameter. |
+    | **TMA → Add → Add TMA row above/below selected** | Insert a row before or after the selected core's row. |
+    | **TMA → Add → Add TMA column before/after selected** | Insert a column before or after the selected core's column. |
+    | **TMA → Remove → Remove TMA row** | Remove the row containing the selected core. |
+    | **TMA → Remove → Remove TMA column** | Remove the column containing the selected core. |
+    | **TMA → Relabel TMA grid** | Reassign core labels, required after adding or removing rows/columns. |
+    | **TMA → Reset TMA metadata** | Clear all metadata from the TMA grid in the current image. |
+    | **TMA → Delete TMA grid** | Delete the entire TMA grid. |
+    | **TMA → Find convex hull detections (TMA)** | Identify detections on the outer edge of each TMA core, which may be less reliable due to artifacts. |
+
+  </Accordion>
+
+  <Accordion title="Measure">
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Measure → Show measurement maps** | `Shift+Ctrl+M` | Display detection measurements as interactive, color-coded spatial maps. |
+    | **Measure → Show measurement manager** | — | View and optionally delete stored measurements for detections. |
+    | **Measure → Show TMA measurements** | — | Open a measurement table for TMA cores. |
+    | **Measure → Show annotation measurements** | — | Open a measurement table for annotation objects. |
+    | **Measure → Show detection measurements** | — | Open a measurement table for detection objects. |
+    | **Measure → Grid views → Show annotation grid view** | — | Browse annotation measurements in a visual grid. |
+    | **Measure → Grid views → Show TMA core grid view** | — | Browse TMA core measurements in a visual grid. |
+    | **Measure → Export measurements** | — | Export summary measurements for multiple images in a project to a file. |
+
+  </Accordion>
+
+  <Accordion title="Automate">
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Automate → Script editor** | `Ctrl+[` | Open the Groovy script editor for writing and running scripts. |
+    | **Automate → Script interpreter** | — | Open an interactive line-by-line script interpreter (the editor is generally more useful). |
+    | **Automate → Show workflow command history** | `Shift+Ctrl+W` | View the history of commands applied to the current image, useful for generating batch scripts. |
+    | **Automate → Create command history script** | — | Generate a script from the recorded command history. |
+
+  </Accordion>
+
+  <Accordion title="Analyze">
+
+    ### Cell detection
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Cell detection → Cell detection** | General-purpose cell detection. Set the image type (brightfield or fluorescence) first. |
+    | **Analyze → Cell detection → Positive cell detection** | Cell detection with an additional threshold step to mark cells as positive or negative. |
+    | **Analyze → Cell detection → Subcellular detection (experimental)** | Detect subcellular structures such as spots within previously detected cells. |
+    | **Analyze → Cell detection → Fast cell counts (brightfield)** | Rapid cell counting for hematoxylin and DAB images. |
+
+    ### Tiles and superpixels
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Tiles & superpixels → Create tiles** | Tile the image into a regular grid, useful as input for classifier-based workflows. |
+    | **Analyze → Tiles & superpixels → SLIC superpixel segmentation** | Segment the image into superpixels using the SLIC algorithm. |
+    | **Analyze → Tiles & superpixels → DoG superpixel segmentation** | Segment into superpixels using a Difference of Gaussians method. |
+    | **Analyze → Tiles & superpixels → Tile classifications to annotations** | Merge tiles with the same classification into contiguous annotation regions. |
+
+    ### Features
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Calculate features → Add smoothed features** | Add spatially smoothed versions of detection measurements using neighboring objects. |
+    | **Analyze → Calculate features → Add intensity features** | Add intensity-based measurements to objects. |
+    | **Analyze → Calculate features → Add shape features** | Add shape-based measurements (area, circularity, etc.) to objects. |
+
+    ### Spatial analysis
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Spatial analysis → Distance to annotations 2D** | Calculate the distance from each detection centroid to the nearest annotation boundary. |
+    | **Analyze → Spatial analysis → Signed distance to annotations 2D** | Like above, but negative inside the annotation and positive outside. |
+    | **Analyze → Spatial analysis → Detection centroid distances 2D** | Calculate nearest-neighbor distances between detection centroids across classifications. |
+    | **Analyze → Spatial analysis → Delaunay cluster features 2D** | Apply Delaunay triangulation to identify spatially neighboring detection objects. |
+
+    ### Density maps
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Density maps → Create density map** | Build a density map highlighting regions with high concentrations of detections. |
+    | **Analyze → Density maps → Load density map** | Load a previously created density map. |
+
+    | Command | Description |
+    |---|---|
+    | **Analyze → Estimate stain vectors** | Estimate color deconvolution stain vectors for two-stain brightfield images (e.g., H&E, H-DAB). |
+
+  </Accordion>
+
+  <Accordion title="Classify">
+
+    ### Object classification
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Classify → Object classification → Reset detection classifications** | — | Remove classifications from all detection objects. |
+    | **Classify → Object classification → Load object classifier** | — | Apply a previously trained object classifier to new objects. |
+    | **Classify → Object classification → Train object classifier** | `Shift+Ctrl+D` | Interactively train a machine learning object classifier. |
+    | **Classify → Object classification → Create single measurement classifier** | — | Classify objects by thresholding a single measurement. |
+    | **Classify → Object classification → Create composite classifier** | — | Combine multiple classifiers into a sequential pipeline. |
+    | **Classify → Object classification → Set cell intensity classifications** | — | Score cells as negative, 1+, 2+, or 3+ based on a measurement — useful for H-scores and percent positivity. |
+
+    ### Pixel classification
+
+    | Command | Shortcut | Description |
+    |---|---|---|
+    | **Classify → Pixel classification → Load pixel classifier** | — | Apply a previously trained pixel classifier to new images. |
+    | **Classify → Pixel classification → Train pixel classifier** | `Shift+Ctrl+P` | Interactively train a pixel classifier for area quantification or object generation. |
+    | **Classify → Pixel classification → Create thresholder** | — | Build a simple pixel classifier using a fixed intensity threshold. |
+
+    ### Training images
+
+    | Command | Description |
+    |---|---|
+    | **Classify → Training images → Create region annotations** | Create fixed-size region annotations to select representative training areas. |
+    | **Classify → Training images → Create training image** | Assemble a composite training image from regions across multiple project images. |
+    | **Classify → Training images → Create duplicate channel training images** | Duplicate a project image once per channel — useful for training per-channel classifiers in multiplexed data. |
+    | **Classify → Training images → Split project train/validation/test** | Randomly assign project images to training, validation, and test sets. |
+
+  </Accordion>
+
+  <Accordion title="Extensions">
+
+    | Command | Description |
+    |---|---|
+    | **Extensions → Manage extensions** | View, install, and remove QuPath extensions. |
+
+    ### ImageJ integration
+
+    | Command | Description |
+    |---|---|
+    | **Extensions → ImageJ → Send region to ImageJ** | Extract the selected image region and open it in ImageJ. |
+    | **Extensions → ImageJ → Send snapshot to ImageJ** | Send a rendered RGB snapshot of the current viewer to ImageJ. |
+    | **Extensions → ImageJ → Import ImageJ ROIs** | Import ROIs from `.roi` or `.zip` files, converting them to QuPath objects. |
+    | **Extensions → ImageJ → Set plugins directory** | Point QuPath's embedded ImageJ to the plugins directory of an existing ImageJ installation. |
+    | **Extensions → ImageJ → ImageJ macro runner** | Run ImageJ macros directly within QuPath. |
+
+  </Accordion>
+
+  <Accordion title="Help">
+
+    | Command | Description |
+    |---|---|
+    | **Help → Show welcome message** | Show the welcome dialog that appears on first launch. |
+    | **Help → Show interactive help** | Show context-sensitive help based on the current cursor position and QuPath state. |
+    | **Help → Documentation (web)** | Open the QuPath documentation in a web browser. |
+    | **Help → YouTube channel (web)** | Open the QuPath YouTube channel for demo videos and tutorials. |
+    | **Help → Check for updates (web)** | Check online for updates to QuPath and installed extensions. |
+    | **Help → Cite QuPath in a paper (web)** | Open the citation page — please cite QuPath if you use it in publications. |
+    | **Help → Report a bug (web)** | Open QuPath's GitHub Issues page to report a confirmed bug. |
+    | **Help → View user forum (web)** | Visit the image.sc forum — the best place for questions and community discussion. |
+    | **Help → View source code (web)** | Browse QuPath's source code on GitHub. |
+    | **Help → License** | View QuPath's license and third-party dependency licenses. |
+    | **Help → System info** | Display technical information about the current QuPath installation. |
+
+  </Accordion>
+
+</AccordionGroup>
+
+<Tip>
+  Can't find a command? Press `Ctrl+L` to open the **Command List** — a searchable index of every available command that's faster than scanning menus.
+</Tip>

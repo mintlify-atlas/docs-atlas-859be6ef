@@ -1,0 +1,205 @@
+---
+title: "QuPath frequently asked questions and common problems"
+description: "Answers to the most common QuPath questions: installation, memory, image formats, annotations, scripting, and how to get help when something goes wrong."
+---
+
+This page covers the questions that come up most often in the QuPath community. If your question isn't here, the [image.sc forum](https://forum.image.sc/tags/qupath) is the best place to ask — search before posting, use the `qupath` tag, and include your QuPath version, screenshots, and a clear description of what you've tried.
+
+## General
+
+<AccordionGroup>
+
+  <Accordion title="How do I find the command I'm looking for?">
+    Press `Ctrl+L` to open the **Command List** — a searchable index of every available command. This is faster than scanning menus and works even if you only remember part of the command name.
+  </Accordion>
+
+  <Accordion title="How do I interpret a cryptic error message?">
+    Open **View → Show log** (`Ctrl+Shift+L`) and scroll to the bottom. Look for the last line starting with `ERROR:` — this is followed by an error message and a stack trace.
+
+    The most useful line in the stack trace is usually not the first one, but the highest line that starts with `at qupath.`. This identifies the last line of QuPath code that ran before the error occurred.
+
+    When asking for help on the forum, copy and paste everything from `ERROR:` downward — all of it, not just the first line.
+
+    <Note>
+      If there are no lines starting with `at qupath.`, the error may have occurred in a third-party library rather than in QuPath itself, which is less common.
+    </Note>
+  </Accordion>
+
+  <Accordion title="How do I ask for help effectively?">
+    Use the [image.sc forum](https://forum.image.sc/tags/qupath) with the `qupath` tag. To maximize your chance of getting a useful answer:
+
+    - **Be specific.** Broad questions require a lot of back-and-forth. State what you want to achieve, not just the step you're stuck on — there may be a better approach you haven't considered.
+    - **Include screenshots or example images.** Without seeing your image, helpers have to guess. If you can't share your own image, link to a similar publicly available one.
+    - **State your QuPath version.**
+    - **Describe what you've already tried.**
+  </Accordion>
+
+  <Accordion title="How do I report a bug?">
+    Open a [GitHub issue](https://github.com/qupath/qupath/issues), but first verify that it is a reproducible bug and not a question. Follow the issue template provided. If you're unsure whether it's a bug or a usage question, use the forum instead.
+
+    <Warning>
+      Don't open a GitHub issue to ask a question. Issues function as a bug tracker and todo list — using them for questions makes the project harder to manage and makes answers harder to find in the future.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Can I cite QuPath in a publication?">
+    Yes — and please do. See **Help → Cite QuPath in a paper** in the application, which opens the citation page. Citing QuPath helps justify continued development funding.
+  </Accordion>
+
+  <Accordion title="How do I know the analysis results are trustworthy?">
+    Stay skeptical of any quantitative results, whether from QuPath or any other image analysis software. The measurements QuPath produces are sensitive to how you set up the analysis. Key practices:
+
+    - Validate results against expert visual assessment on a subset of images.
+    - Where possible, correlate with clinical or biological outcomes.
+    - Check that your analysis parameters generalize across the variation in your dataset.
+
+    QuPath gives you tools to measure and visualize — interpretation and validation are always the researcher's responsibility.
+  </Accordion>
+
+</AccordionGroup>
+
+## Installation and system requirements
+
+<AccordionGroup>
+
+  <Accordion title="What are the minimum system requirements?">
+    QuPath runs on 64-bit Windows, Linux, and macOS. 32-bit systems are not supported.
+
+    For comfortable use:
+    - **RAM**: 16 GB or more is recommended. Less is possible but limits what you can do.
+    - **CPU**: a fast multicore processor (e.g., Intel Core i7 or equivalent) improves performance significantly.
+
+    Operations that need a lot of memory include:
+    - Creating more than ~100,000 objects
+    - Analyzing multiplexed images with many 16-bit channels
+    - Working with large non-pyramidal images
+    - Processing z-stacks of whole slide images
+  </Accordion>
+
+  <Accordion title="Does QuPath use the GPU?">
+    Not currently in any significant way. QuPath's interactive machine learning uses OpenCV, which is CPU-based but highly optimized. Many performance bottlenecks — such as reading image tiles from disk and rendering the UI — are not GPU-bound anyway, so the real-world impact of GPU acceleration on typical workflows would be modest.
+
+    GPU support is something the QuPath team is aware of and considering for the future.
+  </Accordion>
+
+  <Accordion title="Why do I see a security warning when installing QuPath?">
+    On Windows and macOS, you may see a warning because the QuPath installer is not signed by a commercial certificate authority. This is normal for open source software distributed outside the major app stores. See the installation documentation for platform-specific steps to proceed safely.
+  </Accordion>
+
+  <Accordion title="Why can't I set the maximum memory from the preferences dialog?">
+    **Edit → Preferences → General → Set maximum memory for QuPath** writes a new value to the `.cfg` file. If QuPath doesn't have write permission to that file (common on some installations), the change won't take effect.
+
+    To set memory manually, open the `.cfg` file in a plain text editor and edit the `[JavaOptions]` section directly:
+
+    ```ini
+    [JavaOptions]
+    java-options=-Xmx12G
+    ```
+
+    On macOS, right-click **QuPath.app**, choose **Show Package Contents**, and find the file in `Contents/app/`.
+
+    See the [configuration reference](/reference/config) for full details.
+  </Accordion>
+
+  <Accordion title="Can QuPath be run from the command line without a GUI?">
+    Yes. QuPath supports headless batch processing from the command line. See the advanced documentation on command-line usage.
+  </Accordion>
+
+</AccordionGroup>
+
+## Image formats
+
+<AccordionGroup>
+
+  <Accordion title="Why can't QuPath open my image?">
+    QuPath relies on Bio-Formats and OpenSlide to read images. If a file won't open:
+
+    1. Check the log (**View → Show log**) for an error message with details.
+    2. Confirm the format is listed as supported by [Bio-Formats](https://docs.openmicroscopy.org/bio-formats/latest/supported-formats.html) or [OpenSlide](https://openslide.org).
+    3. Even supported formats have variants that don't work — proprietary formats in particular often have undocumented variants.
+
+    See the [image formats reference](/reference/image-formats) for format-specific caveats.
+  </Accordion>
+
+  <Accordion title="File → Open URI… doesn't work for me.">
+    Opening images via URI requires a compatible extension to handle the remote image server. The built-in readers only support local files. Install the appropriate extension (for example, the QuPath OMERO extension for OMERO servers) to enable URI-based access.
+  </Accordion>
+
+  <Accordion title="My image opens but looks wrong — wrong colors, wrong orientation, or distorted.">
+    This usually means the image metadata was not read correctly. Common causes:
+
+    - **Wrong image type**: check that QuPath has the correct image type set (brightfield vs. fluorescence). Open **Image** tab in the analysis pane and verify.
+    - **Wrong orientation**: when adding an image to a project, use the **Rotate image** option in the import dialog to correct orientation at import time.
+    - **Color/channel issues**: use **View → Brightness/Contrast** (`Shift+C`) to review channel assignments.
+
+    If the problem persists, the reader library may be misinterpreting the file. Check the log and search the QuPath forum for similar reports.
+  </Accordion>
+
+  <Accordion title="Does QuPath edit the original image files?">
+    No. QuPath never modifies the original image files. It stores its analysis data (annotations, detections, measurements) separately in `.qpdata` files and links back to the original image via URI.
+  </Accordion>
+
+  <Accordion title="Can I view the slide label?">
+    Yes — use **View → Show slide label** to display the label image embedded in the slide file, if one is present.
+  </Accordion>
+
+  <Accordion title="Can projects use relative paths to images?">
+    QuPath stores both absolute and relative paths in the `.qpproj` file. If you move the project folder while keeping the image files at the same relative location, QuPath will detect the moved paths on the next open and prompt you to confirm the update — with all paths pre-filled, so you just click once to accept.
+  </Accordion>
+
+</AccordionGroup>
+
+## Using QuPath
+
+<AccordionGroup>
+
+  <Accordion title="How do I set the brightness/contrast to an exact value?">
+    Open **View → Brightness/Contrast** (`Shift+C`). Double-click the **Min** or **Max** display value labels to type in a precise value directly.
+  </Accordion>
+
+  <Accordion title="Why are some commands marked as 'Deprecated'?">
+    A deprecated command is scheduled for removal in a future QuPath version — either because it has been superseded by a better alternative, is no longer considered useful enough to maintain, or is being phased out to reduce menu clutter. If you rely on a deprecated command, raise it on the forum to discuss its future.
+  </Accordion>
+
+  <Accordion title="My image has the wrong orientation. How do I fix it?">
+    Add the image to a project and use the **Rotate image** option in the import dialog. This tells QuPath to treat the image as if it were rotated, without altering the original file. The coordinate system is adjusted accordingly so measurements remain consistent.
+  </Accordion>
+
+  <Accordion title="How do I create a new annotation inside an existing one using the Brush or Wand?">
+    Clicking inside an existing annotation with the Brush or Wand selects and edits that annotation by default. To create a new annotation inside an existing one instead, **lock the existing annotation first** (select it and press `Ctrl+K`). The locked annotation won't be selected or edited when you draw over it.
+  </Accordion>
+
+  <Accordion title="How do I create an annotation with a fixed, exact size?">
+    Use **Objects → Annotations → Specify annotation** to define a rectangle or ellipse with exact dimensions and position. For scripting-based fixed-size regions, see the scripting documentation.
+  </Accordion>
+
+  <Accordion title="Can QuPath align consecutive tissue sections?">
+    Not in a general sense. QuPath can display consecutive sections side-by-side in the multi-viewer layout and lets you transfer annotations between viewers. However, it does not include registration tools. For meaningful section-to-section comparison, register the images in dedicated registration software first and import the aligned images into QuPath.
+  </Accordion>
+
+</AccordionGroup>
+
+## Scripting and development
+
+<AccordionGroup>
+
+  <Accordion title="Where are the QuPath API docs?">
+    The JavaDoc API reference is available at [qupath.github.io/javadoc/docs/](http://qupath.github.io/javadoc/docs/).
+  </Accordion>
+
+  <Accordion title="Can I read .qpdata files in Python, R, or C++?">
+    Not without significant effort. `.qpdata` files use Java serialization, which is not portable to other languages. This format is pragmatic for QuPath internally but was never intended for external use.
+
+    To get data out of QuPath for use in other tools, write a QuPath script that exports objects as GeoJSON (**File → Export objects as GeoJSON**), as measurement tables, or in any other format you need. See the scripting documentation for examples.
+  </Accordion>
+
+  <Accordion title="How do I contribute to QuPath?">
+    The best ways to contribute:
+
+    - **Help on the forum**: answer questions at [forum.image.sc/tags/qupath](https://forum.image.sc/tags/qupath). Helping other users is one of the most valuable contributions you can make.
+    - **Report confirmed bugs**: file issues at [github.com/qupath/qupath/issues](https://github.com/qupath/qupath/issues) following the template.
+    - **Write extensions**: build extensions that add new functionality and share them with the community.
+    - **Core development**: see the [contributing guidelines](https://github.com/qupath/qupath/blob/master/CONTRIBUTING.md) on GitHub. The core team is based in Edinburgh and occasionally has PhD, postdoc, and RSE positions available.
+  </Accordion>
+
+</AccordionGroup>

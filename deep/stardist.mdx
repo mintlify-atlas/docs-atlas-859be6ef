@@ -1,0 +1,309 @@
+---
+title: "StarDist: nucleus detection with deep learning in QuPath"
+description: "Detect nuclei in brightfield and fluorescence images using StarDist 2D star-convex polygon models directly within QuPath via the StarDist extension."
+---
+
+StarDist is a deep learning method for 2D and 3D nucleus detection developed by Martin Weigert and Uwe Schmidt, based on star-convex polygon representations. The [QuPath StarDist extension](https://github.com/qupath/qupath-extension-stardist) brings StarDist 2D inference directly into QuPath as a scripting-based alternative to the built-in cell detection command. It is well-suited for detecting nuclei in both brightfield H&E images and fluorescence microscopy images, and supports cell boundary estimation, intensity measurements, and classification — all within the familiar QuPath environment.
+
+<Warning>
+**Citation required.** If you use StarDist in a publication, cite the original paper:
+
+Uwe Schmidt, Martin Weigert, Coleman Broaddus, and Gene Myers. [Cell Detection with Star-convex Polygons](https://arxiv.org/abs/1806.03535). *International Conference on Medical Image Computing and Computer-Assisted Intervention (MICCAI)*, Granada, Spain, September 2018.
+
+If you also use QuPath, cite the [QuPath paper](https://qupath.readthedocs.io/en/stable/docs/intro/citing.html) as well.
+</Warning>
+
+## Installation
+
+<Steps>
+  <Step title="Install the StarDist extension">
+    Download the StarDist extension `.jar` from [GitHub](https://github.com/qupath/qupath-extension-stardist) and drag it onto QuPath's main window. Alternatively, install it via **Extensions → Manage extensions**.
+  </Step>
+  <Step title="Download pretrained models">
+    Download pretrained models from [github.com/qupath/models/tree/main/stardist](https://github.com/qupath/models/tree/main/stardist). The two primary options are:
+
+    - `dsb2018_heavy_augment.pb` — for fluorescence images (single detection channel)
+    - `he_heavy_augment.pb` — for brightfield H&E images (three RGB channels)
+  </Step>
+</Steps>
+
+<Note>
+The `.pb` model files above run via OpenCV, which is already built into QuPath — no additional framework installation is needed. Models from other sources (including the Bioimage Model Zoo) typically require TensorFlow via the DJL extension.
+</Note>
+
+## Basic detection
+
+StarDist in QuPath is **script-only**; there is no interactive GUI for running detection. Template scripts are available under **Extensions → StarDist** and require only minimal modification — primarily setting the path to the model file.
+
+### Brightfield H&E
+
+```groovy
+import qupath.ext.stardist.StarDist2D
+
+// Specify the model file (you will need to change this!)
+def pathModel = '/path/to/he_heavy_augment.pb'
+
+def stardist = StarDist2D.builder(pathModel)
+      .threshold(0.5)              // Prediction threshold
+      .normalizePercentiles(1, 99) // Percentile normalization
+      .pixelSize(0.5)              // Resolution for detection
+      .build()
+
+// Run detection for the selected objects
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+if (pathObjects.isEmpty()) {
+    Dialogs.showErrorMessage("StarDist", "Please select a parent object!")
+    return
+}
+stardist.detectObjects(imageData, pathObjects)
+println 'Done!'
+```
+
+### Fluorescence (DAPI channel)
+
+```groovy
+import qupath.ext.stardist.StarDist2D
+
+// Specify the model file (you will need to change this!)
+def pathModel = '/path/to/dsb2018_heavy_augment.pb'
+
+def stardist = StarDist2D.builder(pathModel)
+        .threshold(0.5)              // Probability (detection) threshold
+        .channels('DAPI')            // Specify detection channel
+        .normalizePercentiles(1, 99) // Percentile normalization
+        .pixelSize(0.5)              // Resolution for detection
+        .build()
+
+// Run detection for the selected objects
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+if (pathObjects.isEmpty()) {
+    Dialogs.showErrorMessage("StarDist", "Please select a parent object!")
+    return
+}
+stardist.detectObjects(imageData, pathObjects)
+println 'Done!'
+```
+
+<Tip>
+For fluorescence images with multiple channels, specify the detection channel by number (starting from 0) or by name. The `pixelSize` parameter — defined in calibration units (usually µm) — is one of the most important parameters to tune. Pretrained models typically work best at around 0.5 µm/pixel.
+</Tip>
+
+<Tip>
+You can copy a model file path from Windows Explorer or Mac Finder and paste it directly into the QuPath script editor. QuPath will paste the full file path — just add quotation marks around it.
+</Tip>
+
+## Customizing detection
+
+### Improving normalization
+
+By default, `normalizePercentiles` normalizes each image tile independently. This can cause false positive detections in background regions where there is no tissue. A better approach is to compute normalization percentiles across a downsampled version of the full image:
+
+```groovy
+import qupath.ext.stardist.StarDist2D
+def modelPath = "/path/to/he_heavy_augment.pb"
+
+def stardist = StarDist2D
+    .builder(modelPath)
+    .preprocess(
+        StarDist2D.imageNormalizationBuilder()
+            .maxDimension(4096)       // Downsample large images so max dimension ≤ this value
+            .percentiles(0.2, 99.8)   // Calculate percentiles across the whole image
+            .build()
+    )
+    .pixelSize(0.5)
+    .build()
+
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+stardist.detectObjects(imageData, pathObjects)
+stardist.close() // Helps clean up memory
+println('Done!')
+```
+
+### Cell expansion and measurements
+
+StarDist outputs nucleus polygons. The QuPath extension can additionally expand those nuclei to approximate cell boundaries, and add shape and intensity measurements across nucleus, cytoplasm, and full cell compartments:
+
+```groovy
+import qupath.ext.stardist.StarDist2D
+
+def pathModel = '/path/to/dsb2018_heavy_augment.pb'
+
+def stardist = StarDist2D.builder(pathModel)
+        .threshold(0.5)              // Probability (detection) threshold
+        .channels('DAPI')            // Select detection channel
+        .normalizePercentiles(1, 99) // Percentile normalization
+        .pixelSize(0.5)              // Resolution for detection
+        .cellExpansion(5.0)          // Approximate cells based upon nucleus expansion
+        .cellConstrainScale(1.5)     // Constrain cell expansion using nucleus size
+        .measureShape()              // Add shape measurements
+        .measureIntensity()          // Add cell measurements (in all compartments)
+        .includeProbability(true)    // Add probability as a measurement
+        .build()
+
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+if (pathObjects.isEmpty()) {
+    Dialogs.showErrorMessage("StarDist", "Please select a parent object!")
+    return
+}
+stardist.detectObjects(imageData, pathObjects)
+println 'Done!'
+```
+
+<Warning>
+Cell expansion uses a geometry-based method rather than a pixel-based approach. This produces smoother boundaries independent of image resolution but can introduce artifacts in rare cases. If you see unexpected cell shapes, try disabling cell expansion or using `ignoreCellOverlaps(true)` if you only need a ring around the nucleus.
+</Warning>
+
+### Viewing detection probabilities
+
+Including probabilities as measurements helps choose appropriate threshold values — you can over-detect at a low threshold and use the output probabilities to determine a better cutoff:
+
+```groovy
+import qupath.ext.stardist.StarDist2D
+
+def pathModel = '/path/to/he_heavy_augment.pb'
+
+def stardist = StarDist2D.builder(pathModel)
+        .threshold(0.1)              // Low threshold to over-detect
+        .normalizePercentiles(1, 99)
+        .pixelSize(0.5)
+        .includeProbability(true)    // Include prediction probability as measurement
+        .build()
+
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+if (pathObjects.isEmpty()) {
+    Dialogs.showErrorMessage("StarDist", "Please select a parent object!")
+    return
+}
+stardist.detectObjects(imageData, pathObjects)
+println 'Done!'
+```
+
+### Full builder options
+
+The following script shows the most commonly used builder options together:
+
+```groovy
+def stardist = StarDist2D.builder(pathModel)
+        .threshold(0.5)              // Probability (detection) threshold
+        .channels('DAPI')            // Select detection channel
+        .normalizePercentiles(1, 99) // Percentile normalization
+        .pixelSize(0.5)              // Resolution for detection
+        .tileSize(1024)              // Width & height of tiles for prediction
+        .cellExpansion(5.0)          // Approximate cells based upon nucleus expansion
+        .cellConstrainScale(1.5)     // Constrain cell expansion using nucleus size
+        .ignoreCellOverlaps(false)   // Set true if cells may expand into one another
+        .measureShape()              // Add shape measurements
+        .measureIntensity()          // Add cell measurements (in all compartments)
+        .includeProbability(true)    // Add probability as a measurement
+        .nThreads(4)                 // Limit threads for parallel processing
+        .simplify(1)                 // Control polygon simplification
+        .doLog()                     // Log extra information while running
+        .createAnnotations()         // Generate annotations instead of detections
+        .constrainToParent(false)    // Allow nuclei/cells to expand beyond parent annotations
+        .classify("Tumor")           // Automatically classify all detections
+        .build()
+```
+
+## Advanced options
+
+### Custom preprocessing
+
+The `preprocess` method applies pixel operations before StarDist inference. This is useful for applying fixed normalization values or converting a brightfield image to a single-channel fluorescence-like representation via color deconvolution:
+
+```groovy
+// Get current image — assumed to have color deconvolution stains set
+def imageData = getCurrentImageData()
+def stains = imageData.getColorDeconvolutionStains()
+
+def pathModel = '/path/to/dsb2018_heavy_augment.pb'
+
+def stardist = StarDist2D.builder(pathModel)
+        .preprocess(
+            ImageOps.Channels.deconvolve(stains),
+            ImageOps.Channels.extract(0),
+            ImageOps.Filters.median(2),
+            ImageOps.Core.divide(1.5)
+         )
+        .pixelSize(0.5)
+        .includeProbability(true)
+        .threshold(0.5)
+        .build()
+```
+
+### Nucleus classification
+
+StarDist can detect and classify nuclei simultaneously when trained with a multiclass model. Provide a map linking StarDist prediction labels to QuPath classification names:
+
+```groovy
+def pathModel = "/path/to/classification/model.pb"
+double pixelSize = 0.5
+
+def classifications = [
+    0: 'Background',
+    1: 'Stroma',
+    2: 'Tumor'
+]
+
+def stardist = StarDist2D.builder(pathModel)
+        .threshold(0.5)
+        .simplify(0)
+        .classificationNames(classifications)
+        .keepClassifiedBackground(false)
+        .normalizePercentiles(1, 99)
+        .pixelSize(pixelSize)
+        .build()
+
+def imageData = getCurrentImageData()
+def pathObjects = getSelectedObjects()
+if (pathObjects.isEmpty()) {
+    Dialogs.showErrorMessage("StarDist", "Please select a parent object!")
+    return
+}
+stardist.detectObjects(imageData, pathObjects)
+println 'Done!'
+```
+
+<Tip>
+For QuPath to correctly identify where classifications are encoded in the model output, the number of rays predicted by StarDist must be greater than the number of distinct classification labels.
+</Tip>
+
+### Using TensorFlow models
+
+Models from the [Bioimage Model Zoo](https://bioimage.io/) and other sources are typically stored in TensorFlow SavedModel format, which requires TensorFlow via the DJL extension.
+
+<Steps>
+  <Step title="Install the DJL extension">
+    Download and install the [QuPath Deep Java Library extension](https://github.com/qupath/qupath-extension-djl).
+  </Step>
+  <Step title="Download TensorFlow">
+    Open **Extensions → Deep Java Library → Manage DJL Engines** and download the TensorFlow engine.
+  </Step>
+  <Step title="Point to the model folder">
+    For TensorFlow SavedModel bundles, provide the path to the **folder** containing the model files, not a single file:
+
+    ```groovy
+    def pathModel = '/path/to/dsb2018_heavy_augment' // A folder, not a file
+    ```
+
+    You may need to unzip both the model zip and any nested weight archives (e.g. `tensorflow_saved_model_bundle.zip`).
+  </Step>
+</Steps>
+
+### Using CUDA with StarDist
+
+CUDA acceleration for StarDist requires TensorFlow via DJL on Linux. TensorFlow dropped CUDA support for Windows as of version 2.10, so Windows users cannot use CUDA with TensorFlow. See [GPU acceleration](/deep/gpu) for CUDA setup.
+
+## Differences from StarDist Fiji
+
+The QuPath implementation is independently written and adapted for QuPath workflows. Key differences include:
+
+- **More customization** — resolution, input channels, preprocessing, cell expansion, and measurements are all configurable
+- **Cell boundary estimation** — nucleus polygons can be expanded to approximate cell boundaries
+- **Overlap handling** — QuPath does not permit overlapping nuclei; it retains the nucleus with the highest prediction probability and trims overlapping regions from lower-probability detections (discarding them if area decreases by more than 50%)
+
+The Fiji plugin allows overlapping nuclei controlled by an overlap threshold. QuPath resolves overlaps deterministically based on probability scores.

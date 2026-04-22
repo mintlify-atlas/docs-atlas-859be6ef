@@ -1,0 +1,161 @@
+---
+title: "QuPath keyboard shortcuts: tools, display, and commands"
+description: "Complete keyboard shortcut reference for QuPath, covering drawing tools, viewer navigation, display toggles, menu commands, and the script editor."
+---
+
+Learning the shortcuts for the tools and commands you use most often makes a real difference to how quickly and fluidly you can work in QuPath. Most shortcuts are active whenever the viewer is in focus — if a shortcut doesn't respond, click once in the viewer to focus it, then try again.
+
+<Note>
+  On Linux you may need to replace `Alt` with `Alt+Super` for shortcuts that use the `Alt` key.
+</Note>
+
+## Drawing tools
+
+Press the shortcut key to activate the corresponding tool in the toolbar.
+
+| Tool | Shortcut |
+|---|---|
+| Move | `M` |
+| Move (temporary, hold to use) | `Spacebar` |
+| Rectangle | `R` |
+| Ellipse | `O` |
+| Line | `L` |
+| Polygon | `P` |
+| Polyline | `V` |
+| Brush | `B` |
+| Wand | `W` |
+| Points | `.` |
+
+### Modifier keys for drawing tools
+
+The `Alt` and `Shift` keys modify the behavior of several tools:
+
+| Modifier | Context | Effect |
+|---|---|---|
+| `Alt` | Move tool | Click multiple objects to add them to the selection. |
+| `Alt` | Brush or Wand | Switch to eraser mode while held. |
+| `Shift` | Brush or Wand | Continue adding to the currently selected annotation instead of creating a new one. |
+| `Shift` | Rectangle or Ellipse | Constrain the shape to a square or circle. |
+
+## Display toggles
+
+These shortcuts toggle visual elements in the viewer on and off. They are active whenever the viewer is in focus.
+
+| Action | Shortcut |
+|---|---|
+| Show / hide annotations | `A` |
+| Fill / unfill annotations | `Shift+F` |
+| Show / hide annotation names | `N` |
+| Show / hide detections | `H` |
+| Fill / unfill detections | `F` |
+| Show / hide TMA grid | `G` |
+| Show / hide counting grid | `Shift+G` |
+| Show / hide pixel classification overlay | `C` |
+| Show / hide individual color channels | Numeric keys (`1`, `2`, `3`, …) |
+| Toggle selection mode | `Shift+S` |
+
+## Menu command shortcuts
+
+These shortcuts trigger commands that are also accessible through the menu bar. Because shortcuts are shown next to their commands in the menus, only the most frequently used ones are listed here.
+
+<AccordionGroup>
+
+  <Accordion title="File and data">
+
+    | Command | Shortcut |
+    |---|---|
+    | File → Save | `Ctrl+S` |
+    | File → Save As | `Shift+Ctrl+S` |
+    | File → Open… | `Ctrl+O` |
+    | File → Open URI… | `Shift+Ctrl+O` |
+    | File → Reload data | `Ctrl+R` |
+
+  </Accordion>
+
+  <Accordion title="View and navigation">
+
+    | Command | Shortcut |
+    |---|---|
+    | View → Show command list | `Ctrl+L` |
+    | View → Show recent commands | `Ctrl+P` |
+    | View → Brightness/Contrast | `Shift+C` |
+    | View → Show analysis pane | `Shift+A` |
+    | View → Show log | `Ctrl+Shift+L` |
+    | View → Zoom in | `+` |
+    | View → Zoom out | `-` |
+    | View → Multi-view → Synchronize viewers | `Alt+Ctrl+S` |
+
+  </Accordion>
+
+  <Accordion title="Objects">
+
+    | Command | Shortcut |
+    |---|---|
+    | Objects → Annotations → Duplicate selected annotations | `Shift+D` |
+    | Objects → Annotations → Transfer last annotation | `Shift+E` |
+    | Objects → Annotations → Create full image annotation | `Ctrl+Shift+A` |
+    | Objects → Annotations → Insert into hierarchy | `Shift+Ctrl+I` |
+    | Objects → Annotations → Resolve hierarchy | `Shift+Ctrl+R` |
+    | Objects → Annotations → Transform annotations | `Shift+Ctrl+T` |
+    | Objects → Annotations → Copy annotations to current plane | `Shift+Ctrl+V` |
+    | Objects → Select → Reset selection | `Ctrl+Shift+R` |
+    | Objects → Select → Select annotations | `Alt+Ctrl+A` |
+    | Objects → Select → Select all detections | `Alt+Ctrl+D` |
+    | Objects → Select → Select cells | `Alt+Ctrl+C` |
+    | Objects → Select → Select TMA cores | `Alt+Ctrl+T` |
+    | Objects → Lock → Lock selected objects | `Shift+Ctrl+K` |
+    | Objects → Lock → Unlock selected objects | `Alt+Ctrl+K` |
+    | Objects → Lock → Toggle lock | `Ctrl+K` |
+
+  </Accordion>
+
+  <Accordion title="Measure and analyze">
+
+    | Command | Shortcut |
+    |---|---|
+    | Measure → Show measurement maps | `Shift+Ctrl+M` |
+    | Classify → Train object classifier | `Ctrl+Shift+D` |
+    | Classify → Train pixel classifier | `Shift+Ctrl+P` |
+
+  </Accordion>
+
+  <Accordion title="Automate">
+
+    | Command | Shortcut |
+    |---|---|
+    | Automate → Script editor | `Ctrl+[` |
+    | Automate → Show workflow command history | `Shift+Ctrl+W` |
+
+  </Accordion>
+
+</AccordionGroup>
+
+## Script editor shortcuts
+
+When the script editor window is in focus, its own menu bar shortcuts apply.
+
+| Command | Shortcut |
+|---|---|
+| Run → Run | `Ctrl+R` |
+| File → Save | `Ctrl+S` |
+| File → Close script | `Ctrl+W` |
+| Edit → Find | `Ctrl+F` |
+
+### Autocompletion
+
+Start typing any built-in function name and press `Ctrl+Spacebar` to autocomplete it. If multiple functions match, press `Ctrl+Spacebar` again to cycle through the options.
+
+```groovy
+// Start typing:
+cells = getC
+
+// Press Ctrl+Spacebar to get:
+cells = getCellObjects
+
+// Press Ctrl+Spacebar again to cycle to:
+cells = getColorRGB
+```
+
+<Tip>
+  Autocompletion is especially helpful when you can't quite remember the exact capitalization or full name of a function.
+</Tip>

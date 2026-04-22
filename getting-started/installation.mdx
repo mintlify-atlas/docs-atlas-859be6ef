@@ -1,0 +1,139 @@
+---
+title: "Installing QuPath on Windows, macOS, and Linux"
+description: "Download and install QuPath on your operating system. Includes workarounds for security warnings on Windows and macOS Gatekeeper prompts."
+---
+
+QuPath is distributed as a self-contained package — no Java installation or system dependencies required. Download the correct package for your operating system from [qupath.github.io](https://qupath.github.io/), then follow the steps below. Because QuPath is not yet a signed or notarized application, both Windows and macOS will display security warnings on the first run. This page walks you through each one.
+
+<Warning>
+  QuPath requires a **64-bit operating system**. 32-bit Windows is not supported.
+</Warning>
+
+## Choose your platform
+
+<Tabs>
+  <Tab title="Windows">
+
+On Windows, you can download QuPath in two forms:
+
+| Package | Best for |
+|---|---|
+| **Windows installer (.msi)** | Most users — installs QuPath and adds it to the **Start** menu |
+| **Windows portable (.zip)** | Shared computers or situations where you lack administrator privileges |
+
+### Installing from the .msi package
+
+1. Download the `.msi` file from [qupath.github.io](https://qupath.github.io/).
+2. Double-click the file to launch the installer.
+3. Windows Defender SmartScreen will likely show a blue warning screen saying it protected your PC.
+4. Click **More info**, then click **Run anyway** to proceed.
+5. Follow the installer prompts to complete the installation.
+
+<Note>
+  If you do not see a **More info** link, right-click the `.msi` file, choose **Properties**, and tick the **Unblock** checkbox at the bottom of the dialog, then click **OK** before running the installer again.
+</Note>
+
+<Warning>
+  If the installer does not start at all, you may not have administrator privileges on your machine. Download the `.zip` package instead — it requires no installation.
+</Warning>
+
+### Installing from the .zip package
+
+1. Download the `.zip` file from [qupath.github.io](https://qupath.github.io/).
+2. Right-click the `.zip` file and choose **Extract All**. Do not try to launch QuPath from inside the compressed archive.
+3. Open the extracted folder and double-click **QuPath.exe** to start QuPath.
+
+<Tip>
+  Windows also includes **QuPath (console).exe** in the same folder. This variant opens a small console window alongside QuPath that displays log messages — useful when debugging problems or using QuPath from the command line.
+</Tip>
+
+On first launch, Windows may show the same SmartScreen warning. Click **More info** → **Run anyway** to proceed. You will not see this warning again after the first successful run.
+
+  </Tab>
+  <Tab title="macOS">
+
+On macOS, QuPath is distributed as a `.pkg` installer in two builds:
+
+| Package | Best for |
+|---|---|
+| **macOS Intel (pkg)** | All Macs — works on both Intel and Apple silicon (via Rosetta 2) |
+| **macOS Apple silicon (pkg)** | M1, M2, M3, or M4 Macs — runs natively and significantly faster |
+
+<Tip>
+  If you have an Apple silicon Mac, you can install **both** builds and run them side by side. The file name includes `x64` (Intel) or `aarch64` (Apple silicon) so you can tell them apart.
+</Tip>
+
+<Note>
+  The Apple silicon build does not include Bio-Formats support for Apple silicon, so a small number of file formats won't open — most notably `.czi` files from Zeiss Axioscans using JPEG-XR compression. If you rely on those files, use the Intel build instead.
+</Note>
+
+### Installing on macOS 15 and later
+
+1. Download the `.pkg` file and double-click it.
+2. macOS will show a message saying the file is damaged or cannot be opened. Click **Done** — QuPath will not start yet.
+3. Open **System Settings → Privacy & Security**.
+4. Scroll down to find the QuPath entry. Click **Open Anyway**.
+5. macOS shows one more confirmation dialog. Click **Open Anyway** again.
+6. QuPath's installer will now start. Complete the installation normally.
+
+These extra steps are only required the first time. After installation, QuPath opens like any other application.
+
+### Installing on macOS 14 and earlier
+
+1. Download the `.pkg` file.
+2. **Right-click** the file and choose **Open** (do not double-click).
+3. If macOS says the developer cannot be verified, right-click the file again and choose **Open** from the popup menu.
+4. Click **Open** in the dialog that appears to proceed with installation.
+5. After installation, right-click the QuPath app icon and choose **Open** the first time you launch it.
+
+After that first launch, double-clicking works normally.
+
+  </Tab>
+  <Tab title="Linux">
+
+QuPath for Linux is compiled on Ubuntu and includes its dependencies, so you should not need to install any additional system packages.
+
+### Installation steps
+
+1. Download the `.tar.xz` archive from [qupath.github.io](https://qupath.github.io/).
+2. Extract the archive:
+
+```bash
+tar -xf QuPath-*.tar.xz
+```
+
+3. Make the launcher executable if it is not already:
+
+```bash
+chmod u+x /path/to/QuPath/bin/QuPath
+```
+
+4. Launch QuPath:
+
+```bash
+/path/to/QuPath/bin/QuPath
+```
+
+<Note>
+  The Linux build is tested on Ubuntu. It should work on other distributions, but you may encounter dependency issues on systems that differ significantly from Ubuntu.
+</Note>
+
+  </Tab>
+</Tabs>
+
+## Building from source
+
+If none of the pre-built packages work on your system, you can build QuPath from source. The build process works on Windows, macOS, and Linux. See the [QuPath GitHub repository](https://github.com/qupath/qupath) for build instructions.
+
+## After installation
+
+Once QuPath is running, you will see the **welcome window**. This is a good starting point: it links to documentation, lets you check for updates, and lets you switch between light and dark color themes. You can dismiss it and return to it any time from **Help → Show welcome screen**.
+
+<CardGroup cols={2}>
+  <Card title="First steps" icon="shoe-prints" href="/getting-started/first-steps">
+    Open your first image, annotate regions, and detect cells.
+  </Card>
+  <Card title="Essential tips" icon="lightbulb" href="/getting-started/essential-tips">
+    Two habits that will make you dramatically faster in QuPath.
+  </Card>
+</CardGroup>

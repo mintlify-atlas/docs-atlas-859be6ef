@@ -1,0 +1,158 @@
+---
+title: "WSInfer: patch-based deep learning inference for WSIs"
+description: "Run patch-based deep learning inference on whole slide images in QuPath with WSInfer — no scripting needed, with full batch processing support."
+---
+
+WSInfer is a patch-based deep learning inference framework for digital pathology, developed through a collaboration between Stony Brook University and the QuPath group. The [WSInfer QuPath extension](https://github.com/qupath/qupath-extension-wsinfer/) brings WSInfer models into QuPath with a point-and-click interface, making it possible to run trained pathology classifiers on whole slide images without writing any code. For more complex workflows — such as combining multiple models or batch processing a project — scripting support is also available.
+
+<Warning>
+**Citation required.** If you use WSInfer or this extension in a publication, cite the paper:
+
+Kaczmarzyk, J.R., O'Callaghan, A., Inglis, F. et al. Open and reusable deep learning for pathology with WSInfer and QuPath. *npj Precis. Onc.* **8**, 9 (2024). https://doi.org/10.1038/s41698-024-00499-9
+
+If you also use QuPath, cite the [QuPath paper](https://qupath.readthedocs.io/en/stable/docs/intro/citing.html) as well.
+</Warning>
+
+## Requirements
+
+- QuPath v0.6 or later
+- [WSInfer QuPath extension](https://github.com/qupath/qupath-extension-wsinfer/releases)
+- At least one whole slide image
+- Internet access for initial model downloads
+- PyTorch — downloadable from within the extension
+
+<Tip>
+A GPU is not required but provides a significant speedup. If you have an NVIDIA GPU, install a compatible version of CUDA before downloading PyTorch via DJL. See [GPU acceleration](/deep/gpu) for details.
+</Tip>
+
+## Installation
+
+<Steps>
+  <Step title="Install the WSInfer extension">
+    Open **Extensions → Manage extensions** in QuPath and install the WSInfer extension from the QuPath catalog. Alternatively, download the `.jar` from the [GitHub releases page](https://github.com/qupath/qupath-extension-wsinfer/releases) and drag it onto QuPath's main window.
+  </Step>
+  <Step title="Restart QuPath">
+    Restart QuPath after installation. You should see **Extensions → WSInfer** in the menu.
+  </Step>
+  <Step title="Open an image and launch WSInfer">
+    Open a whole slide image, then open the WSInfer dialog via **Extensions → WSInfer**.
+  </Step>
+</Steps>
+
+<Note>
+Internet access is required to start the extension and download models. PyTorch will be downloaded automatically the first time you run a model if it is not already available.
+</Note>
+
+## Running whole slide inference
+
+<Steps>
+  <Step title="Select a model">
+    Choose a model from the dropdown menu. Click the download icon to fetch the model — you will see a notification when the download completes.
+  </Step>
+  <Step title="Create or select an annotation">
+    Draw an annotation on the image or select existing annotations or tiles. For a first run, use a small annotation to assess processing speed before running on a large region.
+
+    <Info>
+    WSInfer assigns classifications to **tile objects**. When you select an annotation, WSInfer creates tiles internally sized to match the patch size the model was trained on — which is why tile sizes differ across models. If you select existing tiles instead of annotations, WSInfer reuses them and appends new measurements without creating additional tiles. This is useful for running multiple models on the same patches.
+    </Info>
+  </Step>
+  <Step title="Run inference">
+    Confirm an annotation is selected and click **Run**. If PyTorch is not yet downloaded, you will be prompted to download it (may exceed 100 MB). Processing then begins and a progress bar tracks completion.
+  </Step>
+  <Step title="View results">
+    Use the **View Results** section once the progress bar completes:
+
+    - **Measurement Maps** — visualizes the model score for each tile by color. The three toggle buttons show, hide, or fill annotations and detections. The opacity slider lets you see tissue features under the WSInfer scores.
+    - **Results Table** — lists scores per tile with an option to export for further analysis.
+  </Step>
+</Steps>
+
+## Additional options
+
+The WSInfer options panel lets you configure the model storage location and the number of parallel threads used to read patches (typically 1 or 2).
+
+### Preferred device
+
+<Tabs>
+  <Tab title="CPU">
+    Safest and most compatible option. Supported on all hardware. Slowest inference speed.
+  </Tab>
+  <Tab title="MPS (Apple silicon)">
+    Metal Performance Shaders — available on recent Apple silicon Macs. Gives a substantial speedup with no additional configuration.
+  </Tab>
+  <Tab title="GPU (NVIDIA)">
+    Requires an NVIDIA GPU, a compatible CUDA installation, and PyTorch downloaded via DJL **after** CUDA is installed. See [GPU acceleration](/deep/gpu) for the full setup.
+  </Tab>
+</Tabs>
+
+<Warning>
+The WSInfer extension uses DJL to manage its own PyTorch installation and will not detect any existing PyTorch on your system. If you want CUDA support, install CUDA **before** PyTorch is downloaded.
+</Warning>
+
+## Using your own models
+
+In addition to models from the WSInfer zoo, you can use locally trained models by placing them in a `user` or `local` subdirectory inside the model directory shown in the WSInfer dialog.
+
+Each model must be in its own subdirectory — the subdirectory name becomes the model name shown in the dropdown. Inside that subdirectory, provide:
+
+- `torchscript_model.pt` — the model in TorchScript format
+- `config.json` — configuration file as described in the [WSInfer user guide](https://wsinfer.readthedocs.io/en/latest/user_guide.html#use-your-own-model)
+
+Example directory layout:
+
+```text
+wsinfer/
+  kaczmarj/
+    breast-tumor-resnet34.tcga-brca/
+      main/
+        README.md
+        config.json
+        torchscript_model.pt
+  local/
+    my_model/
+      config.json
+      torchscript_model.pt
+  wsinfer-zoo-registry.json
+```
+
+## Scripting and batch processing
+
+When you run WSInfer interactively, the parameters are saved to the image workflow, making it straightforward to generate a script automatically via **Automate → Workflow → Create script**. A generated script looks like this:
+
+```groovy
+selectAnnotations()
+qupath.ext.wsinfer.WSInfer.runInference("kaczmarj/pancancer-lymphocytes-inceptionv4.tcga")
+```
+
+To batch-process a project:
+
+<Steps>
+  <Step title="Add images to a QuPath project">
+    Create a project and add all images you want to process.
+  </Step>
+  <Step title="Annotate and save">
+    Draw regions of interest in each image and save the project data.
+  </Step>
+  <Step title="Open the script">
+    Open the generated or hand-written script in QuPath's script editor.
+  </Step>
+  <Step title="Run for project">
+    Choose **Run → Run for project** and select the images to process.
+  </Step>
+</Steps>
+
+## Combining multiple models: identifying TILs
+
+By combining multiple WSInfer models, you can build complex end-to-end workflows entirely within QuPath. The script below identifies **tumor-infiltrating lymphocytes (TILs)** by applying a lymphocyte patch classifier and a breast tumor classifier on the same patches. After running, results can be [exported as measurements](https://qupath.readthedocs.io/en/stable/docs/scripting/exporting_measurements.html) or used to [generate rendered images](https://qupath.readthedocs.io/en/stable/docs/reference/exporting.html#rendered-images).
+
+The workflow for overlaying two models:
+
+1. Select annotations covering the tissue region
+2. Run the lymphocyte classification model to score each patch
+3. Run the tumor classification model on the same tiles (tile reuse appends measurements)
+4. Use the combined scores to identify TIL-enriched tumor regions
+5. Export results for downstream analysis
+
+<Tip>
+To reuse tiles across multiple models, select the **tiles** rather than the annotations when running the second model. WSInfer will append new measurements to the existing tile objects without creating duplicate tiles.
+</Tip>

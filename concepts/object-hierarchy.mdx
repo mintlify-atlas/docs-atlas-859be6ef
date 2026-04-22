@@ -1,0 +1,124 @@
+---
+title: "The PathObjectHierarchy: parent–child relationships"
+description: "Learn how QuPath's PathObjectHierarchy organizes objects in a tree structure, how parent–child relationships are established, and when to resolve the hierarchy."
+---
+
+Every object in QuPath lives inside the `PathObjectHierarchy` — a tree-like structure that records not just what objects exist, but how they relate to each other. A tissue section annotation can be the parent of tumor and stromal region annotations, which are themselves parents of thousands of individual cell detections. This layered representation lets you generate analysis results by simply summarizing the hierarchy: count the cells inside each region, calculate the percentage of positive cells per annotation, or compute density values automatically.
+
+## The root object
+
+At the base of every hierarchy is a single **root object**. The root is special in two ways:
+
+- It has no parent — it is the ultimate ancestor of all other objects.
+- It has no ROI — it represents the entire image rather than any specific region.
+
+Every image in QuPath has exactly one root object. Any object you add to the image becomes either a direct child of the root or a descendant of another object. When you query `getAnnotationObjects()` or `getDetectionObjects()` in a script, QuPath traverses the full hierarchy and returns all matching objects regardless of their depth.
+
+```groovy
+// Access the root object directly
+def hierarchy = getCurrentHierarchy()
+def root = hierarchy.getRootObject()
+println "Root children: ${root.nChildObjects()}"
+```
+
+## Parent–child relationships
+
+<AccordionGroup>
+  <Accordion title="How relationships are created automatically">
+    Most detection commands require you to select a parent annotation first. QuPath uses that annotation's ROI as the region within which to search for structures. Every object found during that command is automatically assigned as a child of the selected parent.
+
+    This means that if you later delete the parent annotation, QuPath can optionally remove all its child detections at the same time — preserving the logical grouping of your analysis.
+
+    ```groovy
+    // Run cell detection inside a selected annotation
+    // The detected cells become children of that annotation automatically
+    selectAnnotations()  // select all annotations as parents
+    runPlugin('qupath.imagej.detect.cells.WatershedCellDetection', '{"requestedPixelSizeMicrons": 0.5}')
+    ```
+
+    <Note>
+    QuPath typically locks the parent annotation when it is used to define a detection ROI, preventing accidental moves that would break the established relationship.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Resolving the hierarchy manually">
+    When annotations are added by means other than detection commands — for example imported from a file or created by scripting — their hierarchical relationships may not be set correctly. Use **Objects → Annotations → Resolve hierarchy** to apply QuPath's built-in rules:
+
+    - An **annotation** becomes a child of another annotation if its entire ROI is contained within the potential parent.
+    - A **detection** becomes a child of an annotation if its ROI **centroid** falls within the annotation.
+
+    Two important consequences follow from these rules:
+    - A detection can never be the parent of an annotation.
+    - Detections with unusual shapes whose centroid falls outside their own ROI bounds can end up assigned to an unexpected parent.
+
+    <Tip>
+    To resolve relationships for only a selection of objects rather than the whole hierarchy, select those objects and use **Objects → Annotations → Insert into hierarchy**.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Overriding relationships in scripts">
+    You can set parent–child relationships programmatically for cases where the built-in rules are too strict — for instance, when an annotation is almost entirely contained within another but a few pixels fall outside.
+
+    ```groovy
+    // Manually set a child object's parent
+    def parent = getAnnotationObjects().find { it.getName() == "Tumor region" }
+    def child  = getAnnotationObjects().find { it.getName() == "Vessel" }
+
+    // Move child into parent using the hierarchy
+    def hierarchy = getCurrentHierarchy()
+    hierarchy.addObjectBelowParent(parent, child, true)
+
+    // Always fire an update after manual hierarchy manipulation
+    fireHierarchyUpdate()
+    ```
+
+    <Warning>
+    Always call `fireHierarchyUpdate()` after any manual hierarchy manipulation. The `PathObjectHierarchy` uses spatial caching internally, and failing to notify it of changes can lead to inconsistent query results.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## A concrete example
+
+Consider a tissue microarray workflow:
+
+```
+Root
+├── TMA core A1
+│   ├── Tumor annotation
+│   │   ├── Cell (Tumor: Positive)
+│   │   ├── Cell (Tumor: Negative)
+│   │   └── … 800 more cells
+│   └── Stroma annotation
+│       └── … 200 cells
+└── TMA core A2
+    └── … similar structure
+```
+
+When you export a results table for each TMA core, QuPath traverses the subtree under each core and computes summary statistics — total cells, positive percentage, H-score — entirely from the hierarchy. No manual bookkeeping is required.
+
+## Viewing the hierarchy
+
+Open the **Hierarchy** tab in the QuPath panel to see the full tree. The root object is omitted from this view, but all other objects appear with their parent–child indentation.
+
+<Tip>
+If you have hundreds of thousands of detections, displaying them in the Hierarchy tab can slow QuPath considerably. Right-click inside the Hierarchy tab and deselect the option to show detections. Annotations and TMA cores will still appear, and performance will improve dramatically.
+</Tip>
+
+## When to skip the hierarchy
+
+Not every workflow benefits from maintaining full parent–child relationships, and resolving the hierarchy has a computational cost. In v0.2.0 and later, you can choose to treat all objects as a flat list and only resolve relationships when you explicitly need summary statistics.
+
+```groovy
+// Treat objects as a flat list — no hierarchy resolution needed
+def allCells = getDetectionObjects()
+def positiveCells = allCells.count {
+    it.getPathClass() == getPathClass("Tumor: Positive")
+}
+def total = allCells.size()
+println "Positive fraction: ${positiveCells / total}"
+```
+
+<Info>
+Flat-list analysis is perfectly valid for many studies. Reserve full hierarchy resolution for workflows where spatial containment relationships — which cells are inside which annotation — matter for your results.
+</Info>

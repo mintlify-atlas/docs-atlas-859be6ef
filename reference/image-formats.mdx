@@ -1,0 +1,124 @@
+---
+title: "Supported image formats in QuPath: Bio-Formats and OpenSlide"
+description: "Image formats supported by QuPath via Bio-Formats and OpenSlide, including whole slide formats, TIFF variants, OME-Zarr, OMERO, and format-specific notes."
+---
+
+QuPath can open a wide range of image formats — including most whole slide image formats used in digital pathology — through two open source libraries: **Bio-Formats** and **OpenSlide**. Understanding which library handles which format, and where the limitations are, helps you anticipate and resolve image-opening problems.
+
+<Info>
+  QuPath is designed around **pyramidal images**: large images stored at multiple resolutions so that not all pixels need to be read into memory at once. Most whole slide images in pathology are pyramidal; non-pyramidal large images will work but may be slower to navigate and analyze.
+</Info>
+
+## Bio-Formats vs OpenSlide
+
+Both libraries can open many of the same formats, but they have different strengths:
+
+| | Bio-Formats | OpenSlide |
+|---|---|---|
+| Image dimensions | 2D, z-stacks, time series, multiplexed | 2D only |
+| Bit depth | 8-bit, 16-bit, and more | 8-bit RGB only |
+| Speed | Slightly slower for some formats | Generally faster for common formats |
+| Format coverage | Very broad, including many proprietary formats | Narrower, focused on common WSI formats |
+
+Because Bio-Formats covers most formats that OpenSlide does, but not all, QuPath includes both. When both libraries support a format, OpenSlide is often marginally faster.
+
+<Warning>
+  If you are using a **QuPath build for Apple silicon** (M1/M2/M3/M4 Mac), `.ndpi` and `.czi` images may not work correctly with Bio-Formats. See the installation page for workarounds.
+</Warning>
+
+## Format-specific notes
+
+<AccordionGroup>
+
+  <Accordion title="BIF (Ventana)">
+    Both OpenSlide and Bio-Formats support BIF images. If you have trouble with one library, try switching to the other when adding images to a project. There have been past reports of misaligned tile artifacts with some BIF files.
+  </Accordion>
+
+  <Accordion title="CZI (Zeiss)">
+    Supported via Bio-Formats since v5.3.0. For CZI files using JPEG-XR compression (common in whole slide images):
+
+    - **Windows**: you may need to install the *Visual Studio 2015 C++ Redistributable* to enable JPEG-XR decoding. See the Bio-Formats documentation for details.
+    - **Apple silicon**: Bio-Formats cannot decode JPEG-XR on Apple silicon. You will need to convert the images outside QuPath, or use the Intel macOS build.
+  </Accordion>
+
+  <Accordion title="DICOM">
+    Bio-Formats added DICOM whole slide image support in version 6.8.0, available in QuPath from v0.4.0. OpenSlide added DICOM support in version 4.0, available in QuPath from v0.5.0.
+  </Accordion>
+
+  <Accordion title="iSyntax (Philips)">
+    iSyntax is a proprietary format with no open source reader compatible with QuPath. It cannot be opened directly.
+
+    <Tip>
+      Glencoe Software has published a guide to converting iSyntax files to OME-TIFF, which QuPath can read.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="MRXS (3D HISTECH)">
+    OpenSlide has limited MRXS support. Only 2D, 8-bit, RGB images that do not use JPEG-XR compression are reliably supported. 16-bit fluorescence images and JPEG-XR compressed files are not supported. QuPath may open a low-resolution thumbnail for unsupported MRXS files but cannot access full-resolution data.
+
+    <Tip>
+      Glencoe Software has published a guide to converting MRXS files to OME-TIFF as an alternative.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="NDPI (Hamamatsu)">
+    Generally well-supported by both Bio-Formats and OpenSlide for standard brightfield images.
+
+    - **Z-stacks**: only Bio-Formats supports NDPI z-stacks; OpenSlide opens only the first plane.
+    - **NDPIS**: the `.ndpis` variant (typically used for fluorescence) is only supported by Bio-Formats.
+    - **Apple silicon**: Bio-Formats cannot read most `.ndpi` / `.ndpis` files on Apple silicon. OpenSlide's NDPI support provides a working alternative for 2D brightfield images.
+  </Accordion>
+
+  <Accordion title="TIFF">
+    TIFF is a common container format but its internal layout varies widely. OpenSlide and Bio-Formats support many TIFF variants, but files can still fail to open if:
+
+    - The file does not contain pyramidal layers.
+    - The pyramidal layers cannot be recognized automatically.
+    - The compression codec is not supported.
+
+    For maximum compatibility, prefer open, well-specified formats such as OME-TIFF over generic TIFF.
+  </Accordion>
+
+  <Accordion title="OME-TIFF">
+    OME-TIFF is an open, well-specified format built on TIFF with standardized metadata. It is the recommended format for sharing and archiving images that QuPath will read, as it has excellent Bio-Formats support and pyramidal writing is supported by QuPath itself via **File → Export images → OME TIFF**.
+  </Accordion>
+
+  <Accordion title="OME-Zarr">
+    OME-Zarr support was introduced in QuPath v0.6.0. OME-Zarr is a cloud-friendly, chunked format designed for large-scale images, developed by the OME team in collaboration with the broader community. QuPath can both read and write OME-Zarr images.
+  </Accordion>
+
+</AccordionGroup>
+
+## Opening images from URIs
+
+QuPath is not limited to local files. **File → Open URI…** (`Shift+Ctrl+O`) lets you open images hosted on remote servers, provided a compatible extension is available.
+
+<AccordionGroup>
+
+  <Accordion title="OMERO">
+    QuPath can access images hosted on [OMERO](https://www.openmicroscopy.org/omero/) servers via the **QuPath OMERO extension**, which received a major update for QuPath v0.6.0. The OMERO team also maintains supplementary documentation in the OMERO Guide (note that this may cover an earlier version of the extension).
+  </Accordion>
+
+  <Accordion title="Community extensions">
+    Community-developed extensions support additional image management systems:
+
+    - **Google Cloud Healthcare API**: [github.com/GoogleCloudPlatform/qupath-chcapi-extension](https://github.com/GoogleCloudPlatform/qupath-chcapi-extension)
+    - **SlideScore**: [github.com/SlideScore/qupath-extension-slidescore](https://github.com/SlideScore/qupath-extension-slidescore)
+
+    These extensions are maintained by their respective developers and are not tested or supported by the QuPath core team. Contact the extension maintainer with any questions.
+  </Accordion>
+
+</AccordionGroup>
+
+## Reporting format problems
+
+If a file does not open despite being listed as supported by Bio-Formats or OpenSlide, the problem usually lies in the reader library rather than in QuPath itself. In that case:
+
+1. Check the QuPath log (**View → Show log**) for error details.
+2. Search the [QuPath issues page](https://github.com/qupath/qupath/issues) for similar reports.
+3. If the problem is in Bio-Formats, file an issue on the [Bio-Formats GitHub](https://github.com/ome/bioformats/issues).
+4. If the problem is in OpenSlide, file an issue on the [OpenSlide GitHub](https://github.com/openslide/openslide/issues).
+
+<Note>
+  The OME team has published their position on long-term proprietary format support. If you depend on a proprietary format, be aware that continued support is not guaranteed — converting to an open format such as OME-TIFF is the most reliable long-term strategy.
+</Note>

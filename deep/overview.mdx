@@ -1,0 +1,154 @@
+---
+title: "Deep learning in QuPath: DJL, frameworks, and extensions"
+description: "An introduction to deep learning in QuPath via Deep Java Library: supported frameworks (PyTorch, TensorFlow), available extensions, and GPU acceleration."
+---
+
+QuPath integrates deep learning through [Deep Java Library (DJL)](http://djl.ai), a framework-agnostic Java API for deep learning that was added in QuPath v0.4.0. Rather than locking you into a single framework, DJL provides a unified interface across multiple backends — allowing QuPath to support PyTorch and TensorFlow models within the same application. This architecture powers several key extensions (InstanSeg, WSInfer, StarDist, and the Bioimage Model Zoo) and makes it progressively easier to bring state-of-the-art deep learning methods to whole slide image analysis without leaving QuPath.
+
+## How DJL fits into QuPath
+
+DJL sits between QuPath and the underlying framework libraries (PyTorch, TensorFlow). When a deep learning task runs, DJL selects and loads the appropriate engine, downloads framework binaries on demand if needed, and handles model inference. QuPath exposes this through extensions rather than building it directly into the core application, which means the deep learning components can be updated independently of QuPath releases.
+
+<Note>
+DJL and deep learning support in QuPath are under active development. Functionality will expand over time, and some limitations described here may be resolved in future releases.
+</Note>
+
+## Supported frameworks and limitations
+
+QuPath currently ships with DJL engines for **PyTorch** (all platforms) and **TensorFlow** (all platforms except Apple silicon). Additional engines such as MXNet or OnnxRuntime can be added when [building QuPath from source](https://qupath.readthedocs.io/en/stable/docs/reference/building.html).
+
+<Warning>
+There are important technical constraints per framework:
+
+- **PyTorch** models must be saved as [TorchScript](https://pytorch.org/docs/stable/jit.html). A state dict alone is not sufficient.
+- **TensorFlow** models must be stored as Saved Model Bundles (not Keras format). TensorFlow does not currently work on recent Macs with Apple silicon, even with the Intel build.
+</Warning>
+
+## Available deep learning extensions
+
+<CardGroup cols={2}>
+  <Card title="Deep Java Library" icon="microchip" href="/deep/overview">
+    The foundation extension. Manages DJL engine downloads and exposes the model zoo API for scripting.
+  </Card>
+  <Card title="InstanSeg" icon="circle-nodes" href="/deep/instanseg">
+    Deep learning cell and nucleus segmentation for brightfield and fluorescence images. Requires the DJL extension.
+  </Card>
+  <Card title="StarDist" icon="star" href="/deep/stardist">
+    Star-convex polygon nucleus detection. Supports OpenCV-based models natively and TensorFlow models via DJL.
+  </Card>
+  <Card title="WSInfer" icon="layer-group" href="/deep/wsinfer">
+    Patch-based deep learning inference for whole slide images. No scripting required for standard workflows.
+  </Card>
+</CardGroup>
+
+## Installing the DJL extension
+
+The QuPath Deep Java Library extension is a prerequisite for InstanSeg, WSInfer (when using GPU acceleration), and TensorFlow-based StarDist models.
+
+<Steps>
+  <Step title="Download the extension">
+    Download the [QuPath Deep Java Library extension](https://github.com/qupath/qupath-extension-djl) `.jar` file from the GitHub releases page. Alternatively, use **Extensions → Manage extensions** inside QuPath to install it from the QuPath catalog.
+  </Step>
+  <Step title="Install the extension">
+    Drag the `.jar` file onto QuPath's main window. QuPath will copy it to your user directory. Restart QuPath after installation.
+  </Step>
+  <Step title="Manage DJL engines">
+    Open **Extensions → Deep Java Library → Manage DJL Engines**. This shows all available engines and their download status. Click the engine you want to download — QuPath intentionally does not auto-download large framework binaries, so this step is explicit.
+  </Step>
+  <Step title="Verify the engine">
+    Once downloaded, the indicator beside the engine name turns green. You can also verify from the script editor:
+
+    ```groovy
+    println ai.djl.engine.Engine.getEngine("PyTorch")
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+To use an NVIDIA GPU with PyTorch or TensorFlow, you must install a compatible version of CUDA **before** downloading the engine via DJL. See [GPU acceleration](/deep/gpu) for full setup instructions.
+</Tip>
+
+## Using the DJL Model Zoo
+
+DJL includes a [Model Zoo](https://docs.djl.ai/docs/model-zoo.html) with pretrained models for computer vision tasks including object detection, instance segmentation, and semantic segmentation. These models are primarily trained on standard photos rather than biomedical images, but they demonstrate DJL capabilities and serve as a foundation for custom workflows.
+
+The `DjlZoo` class in QuPath simplifies access to zoo models from scripts:
+
+```groovy
+import qupath.ext.djl.DjlZoo
+
+// Print all available models to the log
+DjlZoo.logAvailableModels()
+```
+
+To list object detection models and inspect the first one:
+
+```groovy
+import qupath.ext.djl.*
+
+var artifacts = DjlZoo.listObjectDetectionModels()
+var firstArtifact = artifacts[0].getDefaultArtifact()
+var json = GsonTools.getInstance(true).toJson(firstArtifact)
+println(json)
+```
+
+### Object detection
+
+```groovy
+import qupath.ext.djl.*
+
+// Allow model to be downloaded if not already present
+boolean allowDownloads = true
+
+var artifacts = DjlZoo.listObjectDetectionModels()
+var artifact = artifacts[0].getDefaultArtifact()
+
+var criteria = DjlZoo.loadModel(artifact, allowDownloads)
+var imageData = getCurrentImageData()
+var detected = DjlZoo.detect(criteria, imageData)
+println "Detected objects: ${detected.orElse([])}"
+```
+
+### Semantic segmentation
+
+```groovy
+import qupath.ext.djl.*
+
+boolean allowDownloads = true
+var artifacts = DjlZoo.listSemanticSegmentationModels()
+var artifact = artifacts[0].getDefaultArtifact()
+
+var imageData = getCurrentImageData()
+var model = DjlZoo.loadModel(artifact, allowDownloads)
+var segmented = DjlZoo.segmentAnnotations(model, imageData)
+println(segmented.orElse([]))
+```
+
+<Tip>
+A similar script for instance segmentation uses `DjlZoo.listInstanceSegmentationModels()` instead.
+</Tip>
+
+## The Bioimage Model Zoo
+
+The [Bioimage Model Zoo](https://bioimage.io) is a community initiative providing standardized deep learning models for bioimage analysis, accompanied by structured metadata in a `rdf.yaml` spec file. QuPath supports importing compatible zoo models as pixel classifiers via the [QuPath Bioimage Model Zoo extension](https://github.com/qupath/qupath-extension-bioimageio).
+
+Currently supported model types include:
+
+- Models that take a single 2D input image and produce a single 2D output
+- Models without custom pre/post-processing (or with fixed scale/offset preprocessing)
+- PyTorch TorchScript weights and TensorFlow Saved Model Bundles
+
+<Warning>
+Bioimage Model Zoo support is experimental. Only a subset of zoo models are compatible, and results may differ from other software due to how QuPath handles tiling and padding. StarDist models from the zoo require TensorFlow and should be used via the [StarDist extension](/deep/stardist) rather than the Bioimage extension directly.
+</Warning>
+
+To convert a zoo model to a QuPath pixel classifier, run **Extensions → BioImage Model Zoo → Create pixel classifier (Bioimage Model Zoo)** and select the `rdf.yaml` spec file. QuPath will check compatibility and open a dialog for configuring input channels, resolution, and output classification labels.
+
+## GPU acceleration
+
+GPU support dramatically reduces inference time for all deep learning extensions. QuPath supports:
+
+- **NVIDIA GPUs** on Windows (PyTorch) and Linux (PyTorch and TensorFlow) via CUDA
+- **Apple silicon** on recent Macs via Metal Performance Shaders (MPS) — works automatically for PyTorch with no extra configuration
+
+See [GPU acceleration](/deep/gpu) for full setup instructions, including the recommended conda-based approach for managing CUDA versions across different QuPath releases.

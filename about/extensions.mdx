@@ -1,0 +1,137 @@
+---
+title: "QuPath extensions: finding, installing, and managing"
+description: "QuPath extensions add new capabilities without a core update. Learn how to find, install, update, and remove extensions using the built-in extension manager."
+---
+
+QuPath supports a plugin system called **extensions** that lets you add new features without updating the core application. Extensions are distributed as `.jar` files and are installed into your QuPath user directory. The big advantage of this model is that new algorithms, integrations, and tools can be released independently of QuPath itself — meaning you can get new capabilities without waiting for a full QuPath release.
+
+## Key extensions from the QuPath team
+
+The following extensions are developed and maintained by the QuPath team and are available directly through the built-in extension manager.
+
+<CardGroup cols={2}>
+  <Card title="InstanSeg" icon="bacteria" href="https://github.com/qupath/qupath-extension-instanseg">
+    Deep learning-based cell and nucleus segmentation. Offers improved accuracy over traditional detection methods, particularly for complex tissue sections. Requires the DJL extension.
+  </Card>
+  <Card title="DJL (Deep Java Library)" icon="robot" href="https://github.com/qupath/qupath-extension-djl">
+    Provides the deep learning runtime that other extensions (including InstanSeg) depend on. Install this first if you want to use any deep learning-based extension.
+  </Card>
+  <Card title="WSInfer" icon="microscope" href="https://github.com/qupath/qupath-extension-wsinfer">
+    Patch-based deep learning inference for whole slide images. Runs pre-trained models to score tissue patches across an entire slide.
+  </Card>
+  <Card title="OMERO" icon="cloud" href="https://github.com/qupath/qupath-extension-omero">
+    Connect QuPath directly to an OMERO server to open, browse, and analyze images stored remotely without downloading them first.
+  </Card>
+  <Card title="StarDist" icon="star" href="https://github.com/qupath/qupath-extension-stardist">
+    Cell detection using the StarDist deep learning model, well-suited for detecting round nuclei in fluorescence and brightfield images.
+  </Card>
+</CardGroup>
+
+<Note>
+  Extensions are installed in your QuPath user directory. If you have not set one yet, QuPath will prompt you to choose a folder. You can change this later under **Edit → Preferences**, but copy any existing content to the new location first.
+</Note>
+
+## Finding extensions
+
+The easiest way to browse available extensions is directly inside QuPath:
+
+1. Open **Extensions → Manage extensions** in the QuPath menu bar.
+2. The extension manager lists all extensions in the QuPath catalog — those developed by the QuPath team.
+
+For extensions outside the QuPath catalog, you can also search:
+
+- The [Image.sc forum](https://forum.image.sc/tag/qupath), especially posts tagged [qupath-catalog](https://forum.image.sc/tag/qupath-catalog)
+- [GitHub](https://github.com/search?q=qupath), where many community-developed extensions are hosted
+
+## Managing extensions with the extension manager
+
+The extension manager (opened via **Extensions → Manage extensions**) is the recommended way to install, update, and remove extensions. It organizes extensions into **catalogs** — collections maintained by a specific group. By default, only the QuPath catalog is shown.
+
+### Adding a third-party catalog
+
+If you want to install an extension that isn't in the QuPath catalog, its author will usually provide a catalog URL pointing to a GitHub repository containing a `catalog.json` file.
+
+<Steps>
+  <Step title="Open the catalog manager">
+    In the extension manager, click **Manage extension catalogs**.
+  </Step>
+  <Step title="Add the catalog URL">
+    Enter the URL provided by the extension author and click **Add**. The catalog and its extensions will appear in the extension manager.
+  </Step>
+  <Step title="Install the extension">
+    Find the extension in the list and click the green **+** button to open the installation window.
+  </Step>
+</Steps>
+
+<Note>
+  If you develop a QuPath extension and want to publish your own catalog, see the [extension catalog model on GitHub](https://github.com/qupath/extension-catalog-model) for the required format.
+</Note>
+
+### Installing an extension
+
+<Steps>
+  <Step title="Find the extension">
+    Locate the extension in the extension manager list.
+  </Step>
+  <Step title="Click the install button">
+    Click the green **+** button next to the extension name. The installation window will open.
+  </Step>
+  <Step title="Choose version and options">
+    Select the extension version and, if available, whether to include optional dependencies. Check the extension's documentation to understand what optional dependencies add.
+  </Step>
+  <Step title="Install and restart">
+    Click **Install**. QuPath will download the extension files to your user directory. Restart QuPath to ensure the extension initializes correctly.
+  </Step>
+</Steps>
+
+### Updating an extension
+
+When a newer version of an installed extension is available, a cog icon will appear next to it in the extension manager.
+
+<Steps>
+  <Step title="Click the cog icon">
+    Click the cog button next to the extension name to open the edit extension window.
+  </Step>
+  <Step title="Select the new version">
+    Choose the latest version from the version selector, and adjust optional dependency settings if needed.
+  </Step>
+  <Step title="Click Update and restart">
+    Click **Update**, then restart QuPath.
+  </Step>
+</Steps>
+
+### Removing an extension
+
+Click the red **−** button next to the extension name in the extension manager, then restart QuPath.
+
+## Managing extensions manually
+
+Some extensions are not available in any catalog and must be installed manually.
+
+### Installing manually
+
+Extensions hosted on GitHub are usually distributed as `.jar` files in the repository's **Releases** section.
+
+<Steps>
+  <Step title="Download the .jar file">
+    Go to the extension's GitHub repository, navigate to **Releases**, and download the `.jar` file for the version you want.
+  </Step>
+  <Step title="Add the file to QuPath">
+    Drag the `.jar` file onto QuPath's main window. QuPath will copy it to your user directory automatically. Alternatively, copy the file there manually.
+  </Step>
+  <Step title="Restart QuPath">
+    Restart QuPath to load the extension.
+  </Step>
+</Steps>
+
+<Warning>
+  Avoid manually installing an extension that you have already installed through the extension manager. Having two copies of the same extension can cause unexpected behavior.
+</Warning>
+
+### Removing a manually installed extension
+
+Manually installed extensions appear at the bottom of the extension manager list, below catalog extensions. Click the red **−** button to remove it, then restart QuPath. You can also delete the `.jar` file directly from your QuPath user directory.
+
+### Updating a manually installed extension
+
+Manually installed extensions cannot be updated in place. Remove the old version first, then install the new `.jar` file.

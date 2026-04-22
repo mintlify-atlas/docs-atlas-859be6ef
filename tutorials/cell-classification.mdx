@@ -1,0 +1,133 @@
+---
+title: "Training and applying a cell classifier in QuPath"
+description: "Train a machine learning classifier to distinguish tumor from non-tumor cells, apply intensity scoring, and calculate Ki67 labelling indices automatically."
+---
+
+The [cell detection tutorial](/tutorials/cell-detection) showed how to score Ki67 by manually drawing regions that contain only tumor cells. That approach requires careful annotation to exclude irrelevant cell types. This tutorial removes that constraint: you detect all cells in a generous region, then train QuPath to identify the tumor cells itself. The result is an automated pipeline that calculates the Ki67 labelling index based only on the cells that matter — without requiring you to trace every tumor boundary.
+
+<Note>
+  Read the [cell detection tutorial](/tutorials/cell-detection) before starting this one. The concepts build directly on what is introduced there.
+</Note>
+
+## Annotate a broad region of interest
+
+Draw a generous annotation that includes both tumor and non-tumor cells. This region will be the training ground for the classifier, so it needs to contain a representative mixture of cell types.
+
+<Tip>
+  You can create an annotation covering the entire image with **Objects → Create full image annotation**, but this is generally a bad idea — it causes unnecessary processing across irrelevant areas. A hand-drawn region is usually better.
+</Tip>
+
+## Run cell detection
+
+With the annotation selected, go to **Analyze → Cell detection → Cell detection** to detect all cells within it.
+
+<Note>
+  **Cell detection vs. Positive cell detection**: Either command works here. *Positive cell detection* does everything *Cell detection* does, plus immediately classifies cells by staining intensity. Since you need to classify cells by type (tumor vs. non-tumor) *before* scoring intensity, use the simpler *Cell detection* command first and apply intensity scoring later.
+</Note>
+
+When the annotation is large enough, QuPath automatically splits it into smaller tiles and processes them in parallel, overlapping boundaries to avoid cells being cut in half or detected twice.
+
+## Explore cell measurements
+
+After detection, QuPath records a full set of measurements for each cell. To understand which features might separate tumor cells from non-tumor cells, use the measurement map:
+
+<Steps>
+  <Step title="Open the measurement map">
+    Go to **Measure → Show measurement maps**. This creates a heatmap overlay where each cell is color-coded by the value of a selected measurement.
+  </Step>
+  <Step title="Visualize nucleus/cell area ratio">
+    Select **Nucleus/Cell area ratio** from the measurement list. Tumor cells tend to have larger, more densely packed nuclei, giving them a higher ratio than surrounding stromal or immune cells.
+  </Step>
+  <Step title="Note the noise">
+    The raw ratio map will be quite patchy — there is meaningful signal, but high cell-to-cell variation. The next step addresses this.
+  </Step>
+</Steps>
+
+## Calculate smoothed features
+
+To reduce noise and add contextual information, supplement each cell's measurements with values averaged from neighboring cells.
+
+<Steps>
+  <Step title="Run Add smoothed features">
+    Go to **Analyze → Calculate features → Add smoothed features**. A dialog asks which objects to smooth — select all annotations.
+  </Step>
+  <Step title="Set the smoothing radius">
+    The parameter is a full-width-at-half-maximum value for a Gaussian function. Larger values produce smoother (less noisy) measurements but blur finer spatial distinctions. A value of 25–50 µm is a reasonable starting point.
+  </Step>
+  <Step title="Verify in the measurement map">
+    Click **Update map** in the measurement map dialog to show the new smoothed measurements. The smoothed **Nucleus/Cell area ratio** should now appear much more spatially coherent in tumor regions, making classification easier.
+  </Step>
+</Steps>
+
+## Annotate training regions
+
+Now draw small annotations over regions where you know what cell type is present, and assign each annotation to the correct class.
+
+<Steps>
+  <Step title="Draw an annotation over a known region">
+    Use any drawing tool (rectangle, brush, polygon) to outline a small area containing predominantly one cell type — for example, a cluster of tumor cells.
+  </Step>
+  <Step title="Assign a class">
+    In the **Annotations** tab on the left panel, click the appropriate class (e.g. **Tumor**) in the class list and press **Set class**. You can also right-click the annotation on the image and choose a class from the context menu, or hold **Shift** and right-click to use the ring menu.
+  </Step>
+  <Step title="Repeat for other cell types">
+    Draw and classify additional annotations for other classes such as **Stroma** or **Immune cells**. Aim for multiple small, diverse annotations per class rather than one large region — variety in training data produces a more robust classifier.
+  </Step>
+</Steps>
+
+<Warning>
+  Make sure you annotate regions where cells have already been detected. The classifier trains on the cells inside the training annotations, so drawing annotations in areas with no detections contributes nothing.
+</Warning>
+
+## Train the classifier
+
+<Steps>
+  <Step title="Open the classifier dialog">
+    Go to **Classify → Object classification → Train object classifier**.
+  </Step>
+  <Step title="Enable live update">
+    Click **Live update**. QuPath trains a classifier immediately and applies it to all cells in the image. The default **Random Trees** classifier is a good starting point — it is fast and accurate.
+  </Step>
+  <Step title="Refine by adding annotations">
+    Examine the classification results. Where cells are misclassified, draw additional training annotations in those areas and assign the correct class. With **Live update** active, the classifier retrains automatically as you draw.
+  </Step>
+  <Step title="Optionally select specific features">
+    By default, the classifier uses all available measurements. To restrict it to specific features, choose **Selected measurements** under **Feature** and click **Select** to pick them manually. The **Filtered by output classes** option is a useful shortcut: it automatically selects only measurements whose names match the output class names.
+  </Step>
+</Steps>
+
+<Tip>
+  Make sure detection objects are visible (press **D** or use the toolbar button) while training, otherwise you will not see the classification displayed on the image.
+</Tip>
+
+## Save the classifier
+
+Once you are satisfied with the classification accuracy, enter a name in the classifier dialog and click **Save**. The classifier is stored within the project and can be reloaded later via **Classify → Object classification → Load object classifier**.
+
+## Apply intensity classification
+
+With tumor cells identified, you can now apply DAB intensity scoring to determine which tumor cells are Ki67-positive.
+
+<Steps>
+  <Step title="Open the intensity classification dialog">
+    Go to **Classify → Object classification → Set cell intensity classifications**.
+  </Step>
+  <Step title="Choose the scoring measurement">
+    Select **Nucleus: DAB OD mean** as the feature for intensity classification.
+  </Step>
+  <Step title="Set the threshold">
+    Make sure **Single threshold** is checked. Adjust **Threshold 1+** until the positive/negative split of tumor cells matches the visual brown vs. blue appearance in the image.
+  </Step>
+</Steps>
+
+<Tip>
+  You can set up to three intensity thresholds to produce 1+, 2+, and 3+ sub-classifications. When you do, QuPath automatically calculates H-scores in the range 0–300.
+</Tip>
+
+## View results
+
+Select the large annotation containing all the detected cells. The **Annotations** tab shows the **Positive %** measurement — this is the Ki67 labelling index for the tumor cells only.
+
+You can also open the measurement table (**Measure → Show detection measurements**) and use the scatter plot view to visualize the relationship between Nucleus/Cell area ratio and DAB OD mean for every cell — a useful way to confirm that the two classifiers are working together correctly.
+
+To apply the saved classifier to a new image in the future, run cell detection and feature calculations as before, then reload your classifier via **Classify → Object classification → Load object classifier**, or use [scripting](/scripting/overview) to batch-process an entire project.

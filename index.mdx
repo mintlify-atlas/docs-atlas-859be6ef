@@ -1,97 +1,75 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "QuPath: Open Source Bioimage Analysis"
+description: "QuPath is powerful open source software for digital pathology and bioimage analysis. Annotate, detect, classify, and script your way through whole slide images."
 ---
 
-## Setting up
+QuPath is open source software for bioimage analysis, widely used in digital pathology and life sciences research. It provides an intuitive graphical interface for viewing and annotating whole slide images, built-in algorithms for cell and tissue detection, interactive machine learning, and a powerful Groovy scripting engine for batch processing.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Install QuPath" icon="download" href="/getting-started/installation">
+    Download and install QuPath on Windows, macOS, or Linux.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="First steps" icon="shoe-prints" href="/getting-started/first-steps">
+    Open your first image, draw annotations, detect cells, and export results.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Tutorials" icon="graduation-cap" href="/tutorials/projects">
+    Step-by-step guides covering cell detection, pixel classification, and more.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Scripting" icon="code" href="/scripting/overview">
+    Automate analysis and batch-process entire projects with Groovy scripts.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What can QuPath do?
 
-Everything you need to create world-class documentation.
+QuPath covers the full bioimage analysis workflow — from image import to statistical export — with tools built for research-grade whole slide images.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Cell detection & classification" icon="circle-dot" href="/tutorials/cell-detection">
+    Detect thousands of cells automatically and classify them by phenotype using built-in or custom classifiers.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Pixel classification" icon="grid" href="/tutorials/pixel-classification">
+    Train a pixel classifier to segment tissue regions, stains, or structures interactively.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Deep learning" icon="brain" href="/deep/overview">
+    Run StarDist, InstanSeg, and WSInfer models directly inside QuPath for state-of-the-art segmentation.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Multiplexed imaging" icon="layer-group" href="/tutorials/multiplex-analysis">
+    Analyze multiplexed fluorescence data with multi-channel support and co-expression analysis.
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get started in minutes
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Download QuPath">
+    Visit [qupath.github.io](https://qupath.github.io/) to download the installer for your operating system. See [Installation](/getting-started/installation) for platform-specific instructions.
+  </Step>
+  <Step title="Open an image">
+    Drag a whole slide image (`.svs`, `.ndpi`, `.czi`, `.tiff`, and many more) onto the QuPath window to open it. QuPath will detect the image type automatically.
+  </Step>
+  <Step title="Explore and annotate">
+    Use the toolbar tools to zoom, pan, and draw annotation regions on your image. Follow the [First steps](/getting-started/first-steps) guide to detect cells and view measurements.
+  </Step>
+  <Step title="Automate with projects">
+    Organize multiple images in a [Project](/tutorials/projects) and run scripts across all images for reproducible, batch analysis.
+  </Step>
+</Steps>
+
+<Note>
+  QuPath is intended for **research use only** and is not approved for clinical, diagnostic, or therapeutic purposes.
+</Note>
+
+## Explore the documentation
+
+<CardGroup cols={3}>
+  <Card title="Core concepts" icon="book" href="/concepts/overview">
+    Understand projects, objects, hierarchies, and measurements.
+  </Card>
+  <Card title="Reference" icon="list" href="/reference/commands">
+    Full command list, keyboard shortcuts, and configuration options.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/about/extensions">
+    Extend QuPath with community and official extensions.
+  </Card>
+</CardGroup>

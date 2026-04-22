@@ -1,0 +1,102 @@
+---
+title: "QuPath project file and directory structure reference"
+description: "A guide to the QuPath project directory layout: the .qpproj file, data/ directory, qpdata files, thumbnails, classifiers, and project scripts."
+---
+
+A QuPath project is a folder on your filesystem containing a small number of files and subdirectories that together define the project's images, annotations, classifiers, and scripts. Understanding this structure helps you manage projects programmatically, back them up correctly, move them between computers, and troubleshoot issues.
+
+<Note>
+  Technically, a QuPath project is represented by a Java interface, so projects don't *have* to live on the local filesystem. The description here covers the default file-based implementation used by QuPath's GUI.
+</Note>
+
+## Directory overview
+
+```
+my-project/
+├── project.qpproj          # Project definition (JSON)
+├── data/
+│   ├── 1/
+│   │   ├── data.qpdata     # Saved data for image entry 1
+│   │   ├── thumbnail.jpg   # Thumbnail shown in the Project tab
+│   │   └── summary.json    # Summary metadata for the entry
+│   ├── 2/
+│   │   └── ...
+│   └── ...
+├── classifiers/
+│   ├── classes.json                    # Classification labels
+│   ├── pixel_classifiers/              # Saved pixel classifiers
+│   └── object_classifiers/             # Saved object classifiers
+└── scripts/                            # Project-specific Groovy scripts
+```
+
+## The `project.qpproj` file
+
+The `.qpproj` file is a JSON document that lists every image in the project. QuPath reads this file when you open a project to know which images belong to it.
+
+Each image is stored as a **project entry** with the following fields:
+
+| Field | Description |
+|---|---|
+| `serverBuilder` | Instructions for creating the image server, including the image reading library (e.g., OpenSlide, Bio-Formats) and the URI pointing to the image file. May also include rotation or custom metadata overrides. |
+| `entryID` | A unique integer identifier for the entry within this project. |
+| `imageName` | A human-readable name displayed in the UI. |
+| `randomizedName` | A UUID that masks the image name when **Mask image names** is enabled in preferences. |
+
+<Tip>
+  The `.qpproj` file is plain JSON and can be opened in any text editor. Edit it carefully — invalid JSON will prevent the project from opening.
+</Tip>
+
+### Multiple `.qpproj` files
+
+You can have more than one `.qpproj` file in a project directory, each with a different name (the `.qpproj` extension is required). Each file defines its own list of image paths — useful in two scenarios:
+
+- **Multi-computer workflows**: different computers may mount a shared drive at different paths. Each computer can have its own `.qpproj` file with correct local paths while sharing the same `data/` directory.
+- **Train/test splits**: create a second `.qpproj` that lists only a subset of images (e.g., test images) while the full set remains in the original file.
+
+When you open a project by dragging the folder onto QuPath and multiple `.qpproj` files are present, QuPath will ask you to choose which one to use.
+
+<Warning>
+  If you maintain multiple `.qpproj` files and add new images to the project later, ensure you add them consistently. Adding the same image separately to multiple files may result in duplicate entry IDs.
+</Warning>
+
+### Relative and absolute image paths
+
+QuPath stores both the absolute path and the relative path to each image. When you open an image, QuPath checks both paths. If you move the project folder while keeping the relative structure intact, QuPath will prompt you to update the paths — but will pre-fill all the correct values so you only need to click once to confirm.
+
+## The `data/` directory
+
+The `data/` directory contains one subdirectory per project entry, named by the entry's integer `entryID`.
+
+### `data.qpdata`
+
+The main data file for an entry. It stores the complete object hierarchy for the image, including all annotations, detections, classifications, and measurements. This file uses Java serialization and is not intended to be read outside of QuPath.
+
+<Warning>
+  `.qpdata` files use Java serialization. They cannot be read directly from Python, R, or C++. To export data for use in other tools, use QuPath's scripting API or **File → Export objects as GeoJSON**.
+</Warning>
+
+### `thumbnail.jpg`
+
+A JPEG thumbnail displayed in the **Project** tab when you browse images. QuPath generates this automatically the first time you open an image within the project.
+
+### `summary.json`
+
+A compact JSON file written alongside `data.qpdata` each time you save. It contains summary information about the saved data (such as object counts) and allows QuPath to preview entry data quickly without loading the full `.qpdata` file.
+
+## The `classifiers/` directory
+
+The `classifiers/` directory stores all classification-related files for the project.
+
+| File / directory | Description |
+|---|---|
+| `classes.json` | The list of classification labels available in the **Annotations** tab and used during classifier training. |
+| `pixel_classifiers/` | Saved pixel classifiers created with **Classify → Pixel classification → Train pixel classifier**. |
+| `object_classifiers/` | Saved object classifiers created with **Classify → Object classification → Train object classifier**. |
+
+## The `scripts/` directory
+
+The optional `scripts/` directory holds Groovy scripts associated with the project. When the project is open, these scripts appear directly in **Automate → Project scripts…**, making it easy to run project-specific processing steps without navigating the filesystem.
+
+<Tip>
+  Storing scripts in the `scripts/` directory keeps them together with the project data and makes them accessible to all collaborators who open the project.
+</Tip>

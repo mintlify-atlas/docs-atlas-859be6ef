@@ -1,0 +1,87 @@
+---
+title: "Essential tips for working efficiently in QuPath"
+description: "Drag-and-drop file opening and the Command List shortcut are the two habits that eliminate the most common sources of friction in QuPath."
+---
+
+Most of the time people spend unnecessarily in QuPath comes down to two friction points: navigating file chooser dialogs to open images and projects, and hunting through menus for commands they only half-remember. Both are completely avoidable. The two tips on this page address each one directly and are worth building into your workflow from day one.
+
+## Tip 1: Open files with drag and drop
+
+You do not need to use **File → Open** or any other menu to open things in QuPath. Drag any supported file directly onto the QuPath window and it opens immediately.
+
+This works for:
+
+- **Whole slide images** — `.svs`, `.ndpi`, `.czi`, `.tiff`, and all other supported formats
+- **Projects** — drag the `.qpproj` file or the entire project folder
+- **QuPath data files** — `.qpdata` files reopen a previously saved image with all its annotations and detections
+- **Scripts** — `.groovy` files open directly in the script editor
+
+Drag and drop is faster than any menu, works regardless of which tool is active, and handles all file types consistently. Make it your default way of opening everything.
+
+## Tip 2: Use the Command List
+
+The single most important keyboard shortcut in QuPath is `Ctrl+L` (Windows/Linux) or `Cmd+L` (macOS). This opens the **Command List**.
+
+The Command List gives you instant access to every QuPath command by typing part of its name. As you type, the list filters in real time to show only matching commands.
+
+To run a command from the list:
+
+1. Press `Ctrl+L` / `Cmd+L` to open the Command List
+2. Start typing the name of the command — you do not need to type the full name
+3. Select the matching command using the arrow keys, then press `Enter` — or just double-click it
+
+The Command List also shows a brief description for most commands, so you can confirm you have the right one before running it.
+
+<Tip>
+  If you run the same command repeatedly, uncheck the **Auto close** checkbox at the bottom of the Command List. It will stay open between runs, saving you from reopening it each time.
+</Tip>
+
+You can also open the Command List from **View → Command List** if you prefer the menu, but learning the keyboard shortcut makes it genuinely faster to access than any menu item.
+
+## Why these two tips matter
+
+<AccordionGroup>
+  <Accordion title="Why not just use File → Open?">
+    File chooser dialogs require you to navigate your filesystem every time, which is slow and error-prone when you are switching between many images. Drag and drop lets you open files from wherever they already are — your desktop, a Finder/Explorer window, or a network share — without any navigation.
+  </Accordion>
+  <Accordion title="Why not just learn the menu structure?">
+    QuPath has a large number of commands spread across multiple menus, and their locations are not always intuitive. The Command List removes the need to memorize menu paths. Typing a partial name is faster than reading through nested menus, and the built-in descriptions help when you are not sure which command does what.
+  </Accordion>
+  <Accordion title="What else can I do to speed up my workflow?">
+    Beyond these two tips, the most impactful things you can do are:
+
+    - **Learn the keyboard shortcuts** for annotation tools: `M` (Move), `B` (Brush), `P` (Polygon), `R` (Rectangle), `E` (Ellipse). Switching tools without reaching for the toolbar is significantly faster.
+    - **Use Projects** to organize multiple images. A project lets you open any image with a single click and run scripts across all images at once.
+    - **Use the interactive help** (`Help → Show interactive help`) while learning — hover over any tool or parameter to see a description without leaving the application.
+  </Accordion>
+</AccordionGroup>
+
+## Getting help inside QuPath
+
+When you run into something unfamiliar, QuPath has built-in help that does not require leaving the application:
+
+- **Tooltips** — hover over any button, tool, or input field; most display a short explanation
+- **QuPath Tour** (`Help → QuPath Tour`) — a guided walkthrough that highlights each interface element and explains what it does; useful when you first encounter a new panel or dialog
+- **Interactive help** (`Help → Show interactive help`) — a floating panel that shows detailed information about whatever you hover over, and alerts you to potential workflow issues
+- **Log** (`View → Show log`) — shows technical output and error messages; if something goes wrong, the log often explains why
+
+<Note>
+  If you want to report a bug or ask for help on the [image.sc forum](https://forum.image.sc/tags/qupath), including the contents of **View → Show log** gives others the context they need to diagnose the problem quickly.
+</Note>
+
+## Community and external resources
+
+<CardGroup cols={2}>
+  <Card title="image.sc forum" icon="comments" href="https://forum.image.sc/tags/qupath">
+    The primary community forum for QuPath questions, shared with other open source bioimage tools.
+  </Card>
+  <Card title="YouTube channel" icon="video" href="https://youtube.com/c/qupath">
+    Video tutorials and webinars covering QuPath features from the core team.
+  </Card>
+  <Card title="GitHub issues" icon="bug" href="https://github.com/qupath/qupath/issues">
+    Report confirmed bugs here. Check whether your issue already exists before filing a new one.
+  </Card>
+  <Card title="First steps guide" icon="shoe-prints" href="/getting-started/first-steps">
+    Revisit the hands-on walkthrough for opening images, annotating, and detecting cells.
+  </Card>
+</CardGroup>

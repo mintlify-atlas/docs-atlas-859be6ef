@@ -1,0 +1,70 @@
+---
+title: "Acknowledgements: licenses, libraries, and sample images"
+description: "QuPath is released under GPLv3. Covers open source libraries it depends on, sample images used in documentation screenshots, and contributor credits."
+---
+
+QuPath is open source software released under the [GNU General Public License v3.0](https://github.com/qupath/qupath/blob/main/LICENSE). The source code is available on [GitHub](https://github.com/qupath/qupath). All original content in this documentation is shared under a [Creative Commons Attribution 4.0 International License](http://creativecommons.org/licenses/by/4.0/) — you are free to reuse it with attribution and a link back to this site so readers can find the latest version.
+
+<Warning>
+  QuPath is not intended for clinical, diagnostic, or therapeutic purposes.
+</Warning>
+
+## Documentation license
+
+The documentation you are reading is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). This means you may share and adapt the content for any purpose, including commercially, as long as you give appropriate credit and indicate if changes were made.
+
+Some content in the documentation is derived from external sources that carry their own license terms — in particular, the sample images used in screenshots.
+
+## Sample images used in documentation
+
+Many screenshots throughout the documentation were created using publicly available whole slide images. The sources and reuse terms for these images are listed below.
+
+<AccordionGroup>
+  <Accordion title="OpenSlide test images (Aperio format)">
+    The images `CMU-1.svs`, `CMU-2.svs`, and `CMU-3.svs` are from the [OpenSlide Aperio test dataset](http://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/) and are released under the **CC0 1.0** (public domain) license.
+  </Accordion>
+  <Accordion title="OpenSlide test images (Hamamatsu format)">
+    The images `OS-1.ndpi`, `OS-2.ndpi`, and `OS-3.ndpi` are from the [OpenSlide Hamamatsu test dataset](http://openslide.cs.cmu.edu/download/openslide-testdata/Hamamatsu/) and are freely distributable.
+  </Accordion>
+  <Accordion title="Perkin Elmer multiplexed QPTIFF images">
+    The images `LuCa-7color_[13860,52919]_1x1`, `LuCa-7color_[17572,60173]_3x3`, and `LuCa-7color_Scan1.qptiff` are provided by [Perkin Elmer via the Open Microscopy Environment](https://downloads.openmicroscopy.org/images/Vectra-QPTIFF/perkinelmer/) and are released under the **CC-BY 4.0** license.
+  </Accordion>
+  <Accordion title="EBI BioImage Archive">
+    The image `Patient_1.ome.tiff` is from the [EBI BioImage Archive](https://www.ebi.ac.uk/bioimage-archive/galleries/S-BIAD463-ai.html) and is released under the **CC0** (public domain) license.
+  </Accordion>
+</AccordionGroup>
+
+## Open source libraries and icons
+
+QuPath builds on a wide ecosystem of open source libraries and tools. Key dependencies include:
+
+<CardGroup cols={2}>
+  <Card title="JavaFX" icon="window-maximize">
+    The UI framework powering QuPath's modern interface and visualization tools.
+  </Card>
+  <Card title="Bio-Formats" icon="file-image">
+    A library for reading many biological image file formats, including OME-TIFF and vendor-specific formats.
+  </Card>
+  <Card title="OpenSlide" icon="layer-group">
+    Provides support for reading whole slide image formats from multiple scanner vendors.
+  </Card>
+  <Card title="OpenCV" icon="eye">
+    Computer vision algorithms used throughout QuPath's detection and image processing pipelines.
+  </Card>
+  <Card title="Java Topology Suite (JTS)" icon="draw-polygon">
+    Geometry operations used for annotation handling, shape analysis, and spatial queries.
+  </Card>
+  <Card title="ImageJ / Fiji" icon="flask">
+    Interoperability with the ImageJ ecosystem enables using macros, plugins, and image processing routines from within QuPath.
+  </Card>
+</CardGroup>
+
+Icons used in the QuPath application are exported as PNG for use in the documentation. Some icons are original; others are free icons from [Font Awesome](https://github.com/FortAwesome/Font-Awesome). To identify the source of a specific icon, see [`IconFactory.java`](https://github.com/qupath/qupath/blob/6bd29f9586a9b34759498854ad8f36920dfa386b/qupath-gui-fx/src/main/java/qupath/lib/gui/tools/IconFactory.java) in the QuPath source code.
+
+## Contributors
+
+QuPath was originally created by Pete Bankhead at Queen's University Belfast. It is now developed and maintained by a team of researchers, with contributions from the broader open source community. Community contributions — bug reports, feature requests, documentation improvements, and code — are welcomed via [GitHub](https://github.com/qupath/qupath) and the [Image.sc forum](https://forum.image.sc/tag/qupath).
+
+<Note>
+  If you use QuPath in published research, please [cite the original paper](/about/citing). Citations directly support the continued development of the software.
+</Note>

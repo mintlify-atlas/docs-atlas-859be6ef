@@ -1,0 +1,167 @@
+---
+title: "First steps: images, annotations, cells, and saving"
+description: "Open a whole slide image, draw annotation regions, run cell detection, view measurements, and save your work in this hands-on QuPath walkthrough."
+---
+
+This walkthrough introduces the core QuPath workflow from a blank slate to your first set of cell measurements. You will open an image, set it up correctly, draw annotation regions, run automated cell detection inside those regions, inspect the results, and save everything so you can pick up where you left off. Each concept you meet here is fundamental to everything else QuPath does, so taking the time to work through these steps will pay off quickly.
+
+<Note>
+  If you do not have a whole slide image on hand, [sample images are available](https://openslide.org/demo/) from the OpenSlide project. QuPath supports `.svs`, `.ndpi`, `.czi`, `.tiff`, and many other formats.
+</Note>
+
+## Getting started
+
+<Steps>
+  <Step title="Launch QuPath and explore the welcome window">
+    Open QuPath. The first thing you see is the **welcome window**, which links to documentation, lets you check for updates, and lets you switch between light and dark color themes.
+
+    You can choose your preferred theme here, then close the window. If you want to stop it appearing on every launch, uncheck the option in the lower-right corner. You can always reopen it from **Help → Show welcome screen**, or re-enable it under **Edit → Preferences → General → Show welcome message when QuPath starts**.
+  </Step>
+
+  <Step title="Open an image">
+    Drag your image file directly onto the QuPath window. QuPath will open it immediately — this is faster and more reliable than using **File → Open**, and it works for images, scripts, and project files alike.
+
+    Once the image loads, you will see it displayed in the central **Viewer** panel.
+  </Step>
+
+  <Step title="Set the image type">
+    QuPath will prompt you to select an **image type**. This setting affects how some built-in commands behave — for example, whether QuPath expects a brightfield H&E stain or a fluorescence signal.
+
+    Choose the option that best describes your image:
+    - **Brightfield (H&E)** for standard hematoxylin and eosin slides
+    - **Brightfield (other)** for IHC or special stains
+    - **Fluorescence** for fluorescence or multiplex images
+
+    Click **OK**. If you need to change this later, double-click the image type shown in the **Image** tab of the **Analysis panel**.
+
+    <Tip>
+      QuPath can estimate the image type automatically. Enable this under **Edit → Preferences → Image type → Set image type automatically**. Check the result after opening each image — the automatic estimate is sometimes wrong.
+    </Tip>
+  </Step>
+
+  <Step title="Check the image properties and pixel size">
+    Open the **Analysis panel** on the left side of the window (click the measure icon in the toolbar if it is not visible), then click the **Image** tab.
+
+    You will see a table of image properties including pixel width and height in microns. QuPath uses pixel size for all physical measurements, so verify that the values look correct for your scanner. If they are missing or wrong, double-click the **Pixel width** row and type the correct value in microns.
+
+    <Tip>
+      If you know the size of a specific feature, draw a line annotation over it, then double-click **Pixel width** or **Pixel height** in the **Image** tab and type the known length in microns. QuPath will calculate and set the pixel size for you.
+    </Tip>
+  </Step>
+
+  <Step title="Navigate the image">
+    Before drawing anything, get comfortable moving around the image:
+
+    - **Zoom** — scroll the mouse wheel (or use a two-finger pinch on a trackpad)
+    - **Pan** — select the **Move** tool in the toolbar (or press `M`), then click and drag
+    - **Jump to a region** — click anywhere on the small **Overview** image in the top-right corner
+    - **Set a specific magnification** — double-click the magnification value in the toolbar and type a number
+
+    The scalebar in the lower-left corner updates as you zoom so you always know the current scale.
+  </Step>
+
+  <Step title="Understand annotations and detections">
+    QuPath organizes everything you work with into **objects**. There are two kinds you will use in this walkthrough:
+
+    | Object type | What it is | How you create it |
+    |---|---|---|
+    | **Annotation** | A region you define — tissue area, tumor boundary, ROI | Draw it with a toolbar tool |
+    | **Detection** | A small structure QuPath finds — a cell, nucleus | Run a detection command |
+
+    You typically create a small number of annotations covering large areas, and then let QuPath create many detections (potentially millions) inside them. Both types can be selected, measured, and classified.
+  </Step>
+
+  <Step title="Draw your first annotations">
+    Select the **Rectangle** tool in the toolbar (or press `R`) and drag out a rectangle over a region of tissue. Release the mouse — the rectangle stays on the image as an annotation, shown with a colored border.
+
+    Now try the other drawing tools:
+
+    - **Ellipse** tool — drag to draw an oval; hold `Shift` to constrain to a circle
+    - **Polygon** tool — click each vertex, double-click to close; or drag for a freehand path
+    - **Brush** tool (press `B`) — paint a freehand region; hold `Alt` while brushing to erase
+
+    After drawing with any tool except the Brush, QuPath automatically switches back to the **Move** tool. Press the shortcut key (e.g. `R`, `E`, `P`) to reactivate a drawing tool without reaching for the toolbar.
+
+    <Tip>
+      You can select multiple annotations at once by holding `Alt` and clicking each one. To see or change an annotation's name, color, or class, select it and press `Enter`.
+    </Tip>
+  </Step>
+
+  <Step title="Review annotations in the Analysis panel">
+    In the **Analysis panel**, click the **Annotations** tab. You will see a list of every annotation on the current image.
+
+    - Click an annotation in the list to select it in the viewer
+    - Below the list, a table shows **measurements** for the selected annotation (area, perimeter, etc.)
+    - To assign a class (e.g. *Tumor*, *Stroma*), select a class from the list on the right and click **Set class**
+    - To delete an annotation, select it and press `Backspace` or `Delete`
+  </Step>
+
+  <Step title="Run cell detection">
+    Draw a small annotation in an area of the image that clearly contains cells — ideally one containing around 100 cells so the command runs quickly.
+
+    With that annotation selected, go to **Analyze → Cell detection → Cell detection**. A dialog appears with detection parameters. The defaults work well across a range of images, so you can leave them as-is for now. Hover over any parameter to read a tooltip description.
+
+    Click **Run** at the bottom of the dialog. After a few seconds, detected cells will appear inside your annotation as small colored outlines.
+
+    <Note>
+      Cell detection only runs inside the currently selected annotation. To run detection across multiple annotations, select all of them first (hold `Alt` and click each one), or select all annotations at once from the **Edit** menu.
+    </Note>
+  </Step>
+
+  <Step title="Inspect and control the display">
+    As you accumulate objects, the image can get busy. Use these toolbar shortcuts to control what is visible:
+
+    | Shortcut | Action |
+    |---|---|
+    | `A` | Show or hide annotations |
+    | `H` | Show or hide detections (cells) |
+    | `F` | Fill or unfill detection outlines |
+
+    You can also right-click on the image to choose whether detected cells are drawn with their nucleus, cell boundary, or both.
+
+    To view measurements for a detection, click on a cell to select it. Its measurements appear in the **Analysis panel** table.
+  </Step>
+
+  <Step title="Create and export a measurement table">
+    Click the **Table** button in the toolbar (the grid icon) and choose **Detection measurements**. A table opens showing a row for every detected cell with all its measurements.
+
+    From this table you can:
+    - Click a row to select that cell in the viewer
+    - Click a column header to sort by that measurement
+    - Click **Show histogram** to see the distribution of any measurement
+    - Click **Save** to export the table as a CSV file for analysis in R, Python, or Excel
+  </Step>
+
+  <Step title="Save your work">
+    Save your annotations and detections with **File → Save** (or `Ctrl+S` / `Cmd+S`). QuPath writes a `.qpdata` file alongside your image that stores all objects, classifications, and metadata. The image itself is not copied — only a reference to it.
+
+    To reopen your work, drag the `.qpdata` file onto QuPath or use **File → Open**. QuPath will automatically locate and open the original image as long as it has not moved. If the image has moved, QuPath will ask you to point it to the new location.
+
+    <Warning>
+      If you are working with images that span multiple files (e.g. some whole slide formats), a `.qpdata` file alone may not be enough to reliably reopen everything. Use a **Project** instead — it stores the full context for every image in one place.
+    </Warning>
+
+    <Tip>
+      Start using [Projects](/tutorials/projects) early. A project organizes all your images, data files, and scripts in a single folder, making it much easier to manage multi-image studies and run scripts across your whole dataset.
+    </Tip>
+  </Step>
+</Steps>
+
+## What you have learned
+
+You have now seen the essential QuPath workflow: opening an image, setting it up correctly, drawing annotation regions, running automated cell detection, viewing measurements, and saving your data. Every more advanced QuPath task — pixel classification, batch scripting, multiplexed analysis — builds on exactly these steps.
+
+<CardGroup cols={2}>
+  <Card title="Essential tips" icon="lightbulb" href="/getting-started/essential-tips">
+    Two habits that will make you dramatically faster in QuPath.
+  </Card>
+  <Card title="Working with projects" icon="folder" href="/tutorials/projects">
+    Organize multiple images and run scripts across your whole dataset.
+  </Card>
+  <Card title="Cell detection in depth" icon="circle-dot" href="/tutorials/cell-detection">
+    Tune detection parameters and classify cells by phenotype.
+  </Card>
+  <Card title="Annotating images" icon="pencil" href="/concepts/objects">
+    Learn every annotation tool and how to use them efficiently.
+  </Card>
+</CardGroup>

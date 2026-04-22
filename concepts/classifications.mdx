@@ -1,0 +1,120 @@
+---
+title: "Object classifications and PathClasses in QuPath"
+description: "Understand how QuPath's classification system works, including derived sub-classifications, intensity classes, H-scores, and special ignored classes."
+---
+
+Every object in QuPath can carry exactly one classification — a `PathClass` that identifies what the object represents or how it has been categorized. Classifications can be set manually by clicking in the viewer, or automatically by a machine learning classifier or thresholding command. Despite the single-classification constraint, the system is rich enough to encode multiple dimensions of information through derived sub-classifications, and powerful enough to compute standard pathology scores like H-scores and Allred scores automatically.
+
+## Base classifications and derived sub-classifications
+
+A classification may be derived from another classification. This creates a hierarchy of classes that encodes layered information within a single value attached to each object.
+
+Consider a common workflow where cells are first labeled as **Tumor** or **Stroma**, and then further labeled as **Positive** or **Negative** based on staining intensity. The result is four distinct combined classifications:
+
+| Combined class | Base class | Intensity sub-class |
+|---|---|---|
+| `Tumor: Positive` | `Tumor` | `Positive` |
+| `Tumor: Negative` | `Tumor` | `Negative` |
+| `Stroma: Positive` | `Stroma` | `Positive` |
+| `Stroma: Negative` | `Stroma` | `Negative` |
+
+Each cell receives exactly one of these four classes. QuPath can then automatically compute not just counts for each individual class, but also rolled-up totals for `Tumor` cells, `Stroma` cells, and the percentage of positive cells in each group.
+
+```groovy
+// Access an object's classification and its parent classification
+def obj = getSelectedObject()
+def pathClass = obj.getPathClass()
+println "Class: ${pathClass}"
+println "Parent class: ${pathClass?.getParentClass()}"
+
+// Check if the object belongs to a derived class whose ancestor is "Tumor"
+import qupath.lib.objects.classes.PathClassTools
+boolean isTumor = PathClassTools.isSubClassOf(pathClass, getPathClass("Tumor"))
+println "Is tumor cell: ${isTumor}"
+```
+
+<Note>
+Classification derivation is one-directional: a sub-classification knows its parent, but a base classification does not automatically know all the sub-classifications that have been derived from it. If you have `Tumor: Positive`, you can look up its parent `Tumor`. But from `Tumor` alone you cannot enumerate `Tumor: Positive` and `Tumor: Negative` without querying the objects themselves.
+</Note>
+
+## Intensity classifications and H-scores
+
+QuPath gives special meaning to four classification names: **Negative**, **1+**, **2+**, and **3+**. These are the *intensity classifications*, and QuPath uses them to compute standard pathology scores automatically as dynamic summary statistics on annotation objects.
+
+<AccordionGroup>
+  <Accordion title="Positive and negative">
+    When detections inside an annotation are classified as `Positive` or `Negative` (often as sub-classifications, e.g. `Tumor: Positive`), QuPath computes the **positive percentage** for that annotation automatically. No scripting is needed; the result appears in the measurement table.
+  </Accordion>
+  <Accordion title="H-score (1+, 2+, 3+)">
+    H-scores quantify staining intensity on a 0–300 scale. QuPath calculates the H-score dynamically when detections carry the `1+`, `2+`, or `3+` intensity sub-classifications (in addition to `Negative`).
+
+    The formula is:
+
+    ```
+    H-score = (% Negative × 0) + (% 1+ × 1) + (% 2+ × 2) + (% 3+ × 3)
+    ```
+
+    A score of 0 means all cells are negative; a score of 300 means all cells are strongly positive (3+).
+
+    ```groovy
+    // Read the H-score summary measurement for a selected annotation
+    def annotation = getSelectedObject()
+    double hscore = annotation.getMeasurementList().getMeasurementValue("H-score")
+    println "H-score: ${hscore}"
+    ```
+  </Accordion>
+  <Accordion title="Allred score">
+    For cases where a simpler semi-quantitative score is needed, the Allred score combines a proportion score (how many cells stain) with an intensity score (how strongly they stain) on a 0–8 scale. QuPath can compute Allred scores when the appropriate intensity classifications are present.
+  </Accordion>
+</AccordionGroup>
+
+## Double-positive and multiplex analysis
+
+When cells may be positive for multiple markers simultaneously — for example in a multiplexed immunofluorescence panel — standard `Positive`/`Negative` sub-classifications are not sufficient. Instead, you build derived classifications where each component of the class name represents a marker.
+
+A cell that is positive for both CD3 and CD8 would receive the classification `CD3: CD8` (or an equivalent derived class). QuPath then knows the cell is positive for both markers, because both names appear as components of its single classification. A cell that lacks a given marker name in its classification is considered negative for that marker.
+
+```groovy
+// Count cells positive for CD3 in a multiplex analysis
+import qupath.lib.objects.classes.PathClassTools
+
+def cd3Class = getPathClass("CD3")
+def cd3Positive = getDetectionObjects().findAll { obj ->
+    PathClassTools.containsName(obj.getPathClass(), "CD3")
+}
+println "CD3+ cells: ${cd3Positive.size()}"
+```
+
+## Ignored classifications
+
+QuPath includes a special category of *ignored* classes, distinguished by an asterisk at the end of their name (for example `Ignore*` and `Region*`). Objects with ignored classes are excluded from summary statistics and from the training data used when building classifiers — but they are still present in the hierarchy and visible in the viewer.
+
+<AccordionGroup>
+  <Accordion title="Why ignored classes exist">
+    Classifiers in QuPath require both positive examples (regions you are interested in) and negative examples (regions you are not interested in). Completely unclassified annotations cannot serve as negative training examples. Ignored classes fill this gap: you can label background, artifact, or whitespace regions with `Ignore*`, clearly indicating "find this so you can exclude it," without those regions polluting your results.
+  </Accordion>
+  <Accordion title="Region* vs Ignore*">
+    - **`Ignore*`** — typically applied to areas of whitespace, blur, or tissue artifact that should be excluded from all analysis.
+    - **`Region*`** — applied when you want to identify a region for spatial purposes but do not care what classification it has. Useful with thresholding commands where you need spatial extent without a meaningful label.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+Use `Ignore*` for whitespace and artifact regions when training a pixel classifier. Use `Region*` when you want to carve out an area for downstream processing without assigning it a biological label.
+</Tip>
+
+## Working with classifications in scripts
+
+```groovy
+// Assign a classification to every unclassified detection
+def unclassified = getDetectionObjects().findAll { it.getPathClass() == null }
+def stromaClass = getPathClass("Stroma")
+unclassified.each { it.setPathClass(stromaClass) }
+fireHierarchyUpdate()
+
+// Create a derived sub-classification programmatically
+import qupath.lib.objects.classes.PathClass
+def tumorPositive = PathClass.fromString("Tumor: Positive")
+getSelectedObjects().each { it.setPathClass(tumorPositive) }
+fireHierarchyUpdate()
+```

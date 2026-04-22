@@ -1,0 +1,51 @@
+---
+title: "What is QuPath: history, use cases, and scope"
+description: "QuPath is open source software for bioimage analysis, widely used in digital pathology research to analyze whole slide images and multiplexed data."
+---
+
+QuPath is open source software for bioimage analysis, developed primarily to support **digital pathology research** with whole slide images. Originally created at Queen's University Belfast and first described publicly in a 2017 *Scientific Reports* paper, QuPath has grown into one of the most widely cited tools in computational pathology. It combines a modern graphical interface with built-in algorithms, interactive machine learning, and an extensible scripting environment — making it accessible to both bench scientists and computational researchers.
+
+<Warning>
+  QuPath is not intended for clinical, diagnostic, or therapeutic purposes. It is a research tool only.
+</Warning>
+
+## What QuPath is used for
+
+QuPath is most commonly applied to **whole slide image (WSI) analysis** in research settings — for example, quantifying cell populations, measuring tissue architecture, or classifying regions of interest in histological sections. Because it also supports multiplexed imaging formats (such as QPTIFF from Vectra/Polaris systems), it is widely used in spatial biology and digital pathology studies involving multi-marker panels.
+
+Beyond pathology, QuPath's tools for annotation, segmentation, and classification can be applied to many other bioimage analysis tasks.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Annotation and visualization" icon="pen-ruler">
+    Powerful annotation and visualization tools built with a modern JavaFX interface, supporting whole slide images at full resolution.
+  </Card>
+  <Card title="Built-in detection algorithms" icon="magnifying-glass">
+    Ready-to-use algorithms for common tasks including cell detection, tissue segmentation, and positive cell counting.
+  </Card>
+  <Card title="Interactive machine learning" icon="brain">
+    Object and pixel classifiers that can be trained interactively, without requiring programming experience.
+  </Card>
+  <Card title="Groovy scripting" icon="code">
+    Full scripting support via Groovy for automating workflows, customizing behavior, and deeper data interrogation.
+  </Card>
+  <Card title="Broad format support" icon="file-image">
+    Reads many image formats via Bio-Formats and OpenSlide, including SVS, NDPI, QPTIFF, OME-TIFF, and more.
+  </Card>
+  <Card title="Open ecosystem" icon="plug">
+    Integrates with ImageJ, OpenCV, Java Topology Suite, and OMERO, and supports a growing library of community extensions.
+  </Card>
+</CardGroup>
+
+## Research context
+
+QuPath is developed by researchers, for researchers. It is freely available under the GNU General Public License v3.0, and its development is sustained through academic funding and community contributions. Because QuPath is used in published research, citing the correct paper when you use it is important — both to credit the developers and to help secure funding for continued development. See [how to cite QuPath](/about/citing) for details.
+
+<Tip>
+  When publishing work that used QuPath, always mention the version you used alongside your citation. This helps other researchers reproduce your analysis.
+</Tip>
+
+## What QuPath is not
+
+QuPath is not validated or approved for use in clinical decision-making, patient diagnosis, or treatment planning. It is a research platform. Any use in a clinical context would require independent validation and appropriate regulatory approval, which is entirely outside the scope of this project.
